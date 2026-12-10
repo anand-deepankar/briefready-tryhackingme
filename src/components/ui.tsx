@@ -3,17 +3,34 @@
 import { useState } from "react";
 import type { Label } from "@/lib/types";
 
-const BADGE: Record<Label, { text: string; icon: string; cls: string }> = {
-  confirmed: { text: "Confirmed", icon: "✓", cls: "bg-emerald-50 text-emerald-800 ring-emerald-200" },
-  unclear: { text: "Unclear", icon: "?", cls: "bg-amber-50 text-amber-800 ring-amber-200" },
-  missing: { text: "Missing", icon: "–", cls: "bg-rose-50 text-rose-800 ring-rose-200" },
+type Tone = "dark" | "light";
+
+const BADGE: Record<Label, { text: string; icon: string; dark: string; light: string }> = {
+  confirmed: {
+    text: "Confirmed",
+    icon: "✓",
+    dark: "bg-[#3f7d5c]/25 text-[#b5e6c9] ring-[#5fa07d]/50",
+    light: "bg-[#e3efe6] text-[#245a3e] ring-[#a9cdb7]",
+  },
+  unclear: {
+    text: "Unclear",
+    icon: "?",
+    dark: "bg-[#b86b12]/25 text-[#f8cb86] ring-[#d58a2c]/50",
+    light: "bg-[#fbebd2] text-[#7f4706] ring-[#ebc58c]",
+  },
+  missing: {
+    text: "Missing",
+    icon: "–",
+    dark: "bg-[#a3283a]/30 text-[#f7b3bd] ring-[#c94b5d]/50",
+    light: "bg-[#f7dcdf] text-[#87192b] ring-[#e4a9b1]",
+  },
 };
 
-export function LabelBadge({ label, className = "" }: { label: Label; className?: string }) {
+export function LabelBadge({ label, tone = "dark", className = "" }: { label: Label; tone?: Tone; className?: string }) {
   const b = BADGE[label];
   return (
     <span
-      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ring-1 ring-inset ${b.cls} ${className}`}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold ring-1 ring-inset ${b[tone]} ${className}`}
     >
       <span aria-hidden="true">{b.icon}</span>
       {b.text}
@@ -46,29 +63,26 @@ async function writeClipboard(text: string): Promise<boolean> {
 export function CopyButton({
   getText,
   label,
-  primary = false,
+  variant = "glass",
   onCopied,
 }: {
   getText: () => string;
   label: string;
-  primary?: boolean;
+  variant?: "gold" | "glass" | "ink";
   onCopied?: (message: string) => void;
 }) {
   const [state, setState] = useState<"idle" | "done" | "fail">("idle");
+  const cls = variant === "gold" ? "btn-gold text-sm" : variant === "ink" ? "btn-ink text-sm" : "btn-glass text-sm";
   return (
     <button
       type="button"
       onClick={async () => {
         const ok = await writeClipboard(getText());
         setState(ok ? "done" : "fail");
-        onCopied?.(ok ? `${label}: copied to clipboard` : "Copy failed. Select the text and copy it manually.");
+        onCopied?.(ok ? `${label}: copied` : "Copy failed. Select the text and copy it manually.");
         setTimeout(() => setState("idle"), 1800);
       }}
-      className={
-        primary
-          ? "rounded-lg bg-indigo-700 px-3 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700"
-          : "rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700"
-      }
+      className={cls}
     >
       {state === "done" ? "✓ Copied" : state === "fail" ? "Copy failed" : label}
     </button>
@@ -80,11 +94,13 @@ export function IconButton({
   label,
   children,
   disabled,
+  tone = "dark",
 }: {
   onClick: () => void;
   label: string;
   children: React.ReactNode;
   disabled?: boolean;
+  tone?: Tone;
 }) {
   return (
     <button
@@ -93,7 +109,11 @@ export function IconButton({
       aria-label={label}
       title={label}
       disabled={disabled}
-      className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-indigo-700"
+      className={`focus-gold inline-flex h-8 w-8 items-center justify-center rounded-lg disabled:opacity-25 ${
+        tone === "dark"
+          ? "text-ivory-100/60 hover:bg-white/10 hover:text-gold-200"
+          : "text-ink-soft hover:bg-ink/5 hover:text-ink"
+      }`}
     >
       {children}
     </button>
@@ -105,13 +125,20 @@ export function AutoTextarea({
   value,
   onChange,
   ariaLabel,
+  tone = "dark",
   className = "",
 }: {
   value: string;
   onChange: (v: string) => void;
   ariaLabel: string;
+  tone?: Tone;
   className?: string;
 }) {
+  const toneCls =
+    tone === "dark"
+      ? "hover:border-gold-300/25 focus:border-gold-300/70 focus:bg-black/20 focus:ring-gold-300/20"
+      : "hover:border-gold-600/30 focus:border-gold-600 focus:bg-white focus:ring-gold-400/30";
+  const colour = /\btext-(\[|ink|ivory|gold)/.test(className) ? "" : tone === "dark" ? "text-ivory-100" : "text-ink";
   return (
     <textarea
       value={value}
@@ -129,7 +156,7 @@ export function AutoTextarea({
         el.style.height = "auto";
         el.style.height = `${el.scrollHeight + 2}px`;
       }}
-      className={`w-full resize-none rounded-md border border-transparent bg-transparent px-2 py-1 text-sm leading-relaxed ${/\btext-(slate|rose|emerald|amber)-/.test(className) ? "" : "text-slate-800"} hover:border-slate-200 focus:border-indigo-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100 ${className}`}
+      className={`w-full resize-none rounded-lg border border-transparent bg-transparent px-2 py-1 text-sm leading-relaxed focus:outline-none focus:ring-2 ${colour} ${toneCls} ${className}`}
     />
   );
 }

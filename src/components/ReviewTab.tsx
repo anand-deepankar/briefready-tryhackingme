@@ -6,10 +6,10 @@ import { newId } from "@/lib/verify";
 import type { CategoryId, Label, ReviewItem } from "@/lib/types";
 import { IconButton, LabelBadge } from "./ui";
 
-const GROUPS: { label: Label; title: string; help: string }[] = [
-  { label: "confirmed", title: "Confirmed", help: "Stated clearly by the client. Only these go into the brief." },
-  { label: "unclear", title: "Unclear", help: "Mentioned, but vague or open to interpretation." },
-  { label: "missing", title: "Missing", help: "Not mentioned at all. These need the client’s answer." },
+const GROUPS: { label: Label; help: string }[] = [
+  { label: "confirmed", help: "Stated clearly by the client. Only these go into the brief." },
+  { label: "unclear", help: "Mentioned, but vague or open to interpretation." },
+  { label: "missing", help: "Not mentioned at all. These need the client’s answer." },
 ];
 
 interface EditState {
@@ -48,14 +48,16 @@ function ItemCard({
   return (
     <li
       ref={ref}
-      className={`rounded-lg border bg-white p-3 transition ${selected ? "border-indigo-400 ring-2 ring-indigo-100" : "border-slate-200"}`}
+      className={`glass-soft rounded-xl p-3.5 transition-[box-shadow,transform] duration-150 hover:-translate-y-px ${
+        selected ? "shadow-[0_0_0_2px_rgb(232_201_122/0.75),0_12px_30px_-12px_rgb(0_0_0/0.7)]" : ""
+      }`}
     >
       <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <LabelBadge label={item.label} />
-          {item.edited && <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-xs font-medium text-indigo-700">Edited by you</span>}
+          {item.edited && <span className="rounded-full bg-gold-500/15 px-2 py-0.5 text-xs font-medium text-gold-200">Edited by you</span>}
           {item.source === "user" && !item.edited && (
-            <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-xs font-medium text-indigo-700">Added by you</span>
+            <span className="rounded-full bg-gold-500/15 px-2 py-0.5 text-xs font-medium text-gold-200">Added by you</span>
           )}
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
@@ -68,16 +70,13 @@ function ItemCard({
               if (item.label === "missing" && next !== "missing") setEdit({ id: item.id, draft: "" });
             }}
             aria-label="Change label"
-            className="rounded-md border border-slate-200 bg-white py-1 pl-1.5 pr-6 text-xs text-slate-700 focus:border-indigo-500 focus:outline-none"
+            className="field-dark py-1 pl-2 pr-6 text-xs"
           >
             <option value="confirmed">Confirmed</option>
             <option value="unclear">Unclear</option>
             <option value="missing">Missing</option>
           </select>
-          <IconButton
-            label="Edit wording"
-            onClick={() => setEdit(editing ? null : { id: item.id, draft: item.statement })}
-          >
+          <IconButton label="Edit wording" onClick={() => setEdit(editing ? null : { id: item.id, draft: item.statement })}>
             ✎
           </IconButton>
           <IconButton label="Remove this point" onClick={onRemove}>
@@ -85,7 +84,7 @@ function ItemCard({
           </IconButton>
         </div>
       </div>
-      <div className="mt-2">
+      <div className="mt-2.5">
         {editing ? (
           <form
             onSubmit={(e) => {
@@ -101,31 +100,30 @@ function ItemCard({
               onChange={(e) => setDraft(e.target.value)}
               placeholder="What did the client confirm?"
               aria-label="Edit this point"
-              className="min-w-0 flex-1 rounded-md border border-slate-300 px-2 py-1 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+              className="field-dark min-w-0 flex-1 px-2.5 py-1.5 text-sm"
             />
-            <button type="submit" className="rounded-md bg-indigo-700 px-2.5 text-sm font-semibold text-white">
+            <button type="submit" className="btn-gold px-3 py-1 text-sm">
               Save
             </button>
           </form>
         ) : (
-          <p className="text-sm font-semibold text-slate-900">{item.statement}</p>
+          <p className="text-[15px] font-semibold text-ivory-50">{item.statement}</p>
         )}
-        {showCategory && <p className="mt-0.5 text-xs text-slate-500">{DECISION_BY_ID[item.category].label}</p>}
+        {showCategory && <p className="mt-0.5 text-xs text-ivory-100/55">{DECISION_BY_ID[item.category].label}</p>}
         {item.quote && (
           <button
             type="button"
             onClick={onSelect}
-            className="mt-1.5 block max-w-full rounded text-left text-sm text-slate-700 hover:text-indigo-800 focus-visible:outline-2 focus-visible:outline-indigo-700"
+            className="focus-gold mt-2 block max-w-full rounded text-left text-ivory-100/90 hover:text-gold-200"
           >
-            <span className="text-slate-400">Client wrote: </span>
-            <span className="italic">“{item.quote}”</span>
-            <span className="ml-1.5 whitespace-nowrap text-xs font-medium text-indigo-700">Show in request ↗</span>
+            <span className="font-display text-lg italic leading-snug">“{item.quote}”</span>
+            <span className="ml-2 whitespace-nowrap text-xs font-semibold text-gold-300">Show in request</span>
           </button>
         )}
-        <p className="mt-1 text-xs text-slate-500">{item.reason}</p>
+        <p className="mt-1 text-xs text-ivory-100/55">{item.reason}</p>
         {item.label !== "confirmed" && item.question && (
-          <p className="mt-1.5 rounded-md bg-slate-50 px-2 py-1 text-xs text-slate-700">
-            <span className="font-semibold text-indigo-800">Ask: </span>
+          <p className="mt-2 rounded-lg border border-gold-300/15 bg-mahogany-950/40 px-2.5 py-1.5 text-[13px] text-ivory-100/85">
+            <span className="font-semibold text-gold-300">Ask: </span>
             {item.question}
           </p>
         )}
@@ -144,7 +142,7 @@ function AddItemForm({ onAdd }: { onAdd: (item: ReviewItem) => void }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="w-full rounded-lg border border-dashed border-slate-300 py-2 text-sm font-medium text-slate-600 hover:border-indigo-400 hover:text-indigo-700"
+        className="focus-gold w-full rounded-xl border border-dashed border-gold-300/30 py-2.5 text-sm font-semibold text-ivory-100/70 hover:border-gold-300/60 hover:text-gold-200"
       >
         + Add a point yourself
       </button>
@@ -170,14 +168,14 @@ function AddItemForm({ onAdd }: { onAdd: (item: ReviewItem) => void }) {
         setStatement("");
         setOpen(false);
       }}
-      className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3"
+      className="glass-soft space-y-2 rounded-xl p-3.5"
     >
       <div className="flex flex-wrap gap-2">
         <select
           value={category}
           onChange={(e) => setCategory(e.target.value as CategoryId)}
           aria-label="Decision"
-          className="rounded-md border border-slate-300 bg-white px-2 py-1 text-sm"
+          className="field-dark px-2 py-1.5 text-sm"
         >
           {DECISIONS.map((d) => (
             <option key={d.id} value={d.id}>
@@ -189,7 +187,7 @@ function AddItemForm({ onAdd }: { onAdd: (item: ReviewItem) => void }) {
           value={label}
           onChange={(e) => setLabel(e.target.value as Label)}
           aria-label="Label"
-          className="rounded-md border border-slate-300 bg-white px-2 py-1 text-sm"
+          className="field-dark px-2 py-1.5 text-sm"
         >
           <option value="confirmed">Confirmed</option>
           <option value="unclear">Unclear</option>
@@ -202,13 +200,13 @@ function AddItemForm({ onAdd }: { onAdd: (item: ReviewItem) => void }) {
         onChange={(e) => setStatement(e.target.value)}
         placeholder="For example: Client confirmed 5 pages on a call"
         aria-label="New point"
-        className="w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+        className="field-dark w-full px-2.5 py-2 text-sm"
       />
       <div className="flex gap-2">
-        <button type="submit" className="rounded-md bg-indigo-700 px-3 py-1.5 text-sm font-semibold text-white">
-          Add
+        <button type="submit" className="btn-gold px-3.5 py-1.5 text-sm">
+          Add point
         </button>
-        <button type="button" onClick={() => setOpen(false)} className="rounded-md px-3 py-1.5 text-sm text-slate-600">
+        <button type="button" onClick={() => setOpen(false)} className="btn-glass px-3 py-1.5 text-sm">
           Cancel
         </button>
       </div>
@@ -233,20 +231,20 @@ export function ReviewTab({
 }) {
   const [edit, setEdit] = useState<EditState | null>(null);
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {GROUPS.map((g) => {
         const list = items.filter((i) => i.label === g.label);
         return (
           <section key={g.label} aria-labelledby={`grp-${g.label}`}>
-            <div className="mb-2 flex items-baseline justify-between gap-3">
-              <h3 id={`grp-${g.label}`} className="flex items-center gap-2 text-sm font-bold text-slate-900">
+            <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <h3 id={`grp-${g.label}`} className="flex items-center gap-2">
                 <LabelBadge label={g.label} />
-                <span>{list.length}</span>
+                <span className="font-display text-xl font-semibold text-ivory-50">{list.length}</span>
               </h3>
-              <p className="text-right text-xs text-slate-500">{g.help}</p>
+              <p className="text-xs text-ivory-100/55">{g.help}</p>
             </div>
             {list.length ? (
-              <ul className="space-y-2">
+              <ul className="space-y-2.5">
                 {list.map((it) => (
                   <ItemCard
                     key={it.id}
@@ -261,7 +259,7 @@ export function ReviewTab({
                 ))}
               </ul>
             ) : (
-              <p className="rounded-lg border border-dashed border-slate-200 p-3 text-sm text-slate-500">None.</p>
+              <p className="rounded-xl border border-dashed border-gold-300/20 p-3 text-sm text-ivory-100/55">None.</p>
             )}
           </section>
         );

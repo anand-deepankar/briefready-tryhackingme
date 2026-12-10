@@ -8,9 +8,9 @@ import { newId } from "@/lib/verify";
 import { AutoTextarea, CopyButton, IconButton } from "./ui";
 
 const STATUS = {
-  confirmed: { text: "Confirmed", cls: "bg-emerald-500" },
-  partial: { text: "Partly confirmed", cls: "bg-amber-500" },
-  tbc: { text: "To be confirmed", cls: "bg-rose-500" },
+  confirmed: { text: "Confirmed", dot: "bg-[#3f7d5c]" },
+  partial: { text: "Partly confirmed", dot: "bg-[#c07a1c]" },
+  tbc: { text: "To be confirmed", dot: "bg-[#a3283a]" },
 } as const;
 
 export function BriefTab({
@@ -29,52 +29,59 @@ export function BriefTab({
   const confirmedCount = rows.filter((r) => r.status === "confirmed").length;
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-slate-600">
-          {confirmedCount} of {rows.length} decisions confirmed. Everything else says <b>To be confirmed</b>. Click any line to
-          edit it.
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-ivory-100/75">
+          {confirmedCount} of {rows.length} decisions confirmed. Click any line to edit it.
         </p>
-        <div className="flex gap-2">
-          <CopyButton primary label="Copy brief" getText={() => briefAsText(rows, request)} onCopied={announce} />
+        <div className="flex flex-wrap gap-2">
+          <CopyButton variant="gold" label="Copy brief" getText={() => briefAsText(rows, request)} onCopied={announce} />
           <CopyButton label="Copy as Markdown" getText={() => briefAsMarkdown(rows, request)} onCopied={announce} />
         </div>
       </div>
-      <dl className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
-        {rows.map((r) => (
-          <div key={r.category} className="grid gap-1 px-3 py-2 sm:grid-cols-[170px_1fr] sm:gap-3">
-            <dt className="flex items-start gap-2 pt-1 text-sm font-medium text-slate-600">
-              <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${STATUS[r.status].cls}`} aria-hidden="true" />
-              <span>
-                {r.label}
-                <span className="sr-only"> ({STATUS[r.status].text})</span>
-              </span>
-            </dt>
-            <dd>
-              <AutoTextarea
-                value={r.value}
-                ariaLabel={`${r.label} in the brief`}
-                onChange={(v) => onEdit(r.category, v)}
-                className={r.value.startsWith("To be confirmed") ? "text-rose-800" : ""}
-              />
-              {r.edited && (
-                <button
-                  type="button"
-                  onClick={() => onReset(r.category)}
-                  className="ml-2 text-xs font-medium text-indigo-700 hover:underline"
-                >
-                  Edited by you · Reset
-                </button>
-              )}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      <div className="mt-4">
-        <h3 className="mb-1 text-xs font-bold uppercase tracking-wide text-slate-500">Original request (quoted in the brief)</h3>
-        <blockquote className="whitespace-pre-wrap rounded-lg border-l-4 border-indigo-300 bg-slate-50 px-3 py-2 text-sm italic text-slate-700">
-          “{request}”
-        </blockquote>
-      </div>
+
+      <article className="paper rounded-2xl px-4 py-5 sm:px-7 sm:py-7">
+        <header className="mb-4 border-b border-gold-600/30 pb-3">
+          <h3 className="font-display text-3xl font-semibold text-ink">Project brief</h3>
+          <p className="mt-0.5 text-sm text-ink-soft">Draft. Confirmed details only; everything else is marked “To be confirmed”.</p>
+        </header>
+        <dl className="divide-y divide-gold-600/15">
+          {rows.map((r) => (
+            <div key={r.category} className="grid gap-1 py-2 sm:grid-cols-[180px_1fr] sm:gap-4">
+              <dt className="flex items-start gap-2 pt-1.5 text-sm font-semibold text-ink-soft">
+                <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${STATUS[r.status].dot}`} aria-hidden="true" />
+                <span>
+                  {r.label}
+                  <span className="sr-only"> ({STATUS[r.status].text})</span>
+                </span>
+              </dt>
+              <dd>
+                <AutoTextarea
+                  tone="light"
+                  value={r.value}
+                  ariaLabel={`${r.label} in the brief`}
+                  onChange={(v) => onEdit(r.category, v)}
+                  className={r.value.startsWith("To be confirmed") ? "text-[#87192b]" : "text-ink"}
+                />
+                {r.edited && (
+                  <button
+                    type="button"
+                    onClick={() => onReset(r.category)}
+                    className="ml-2 text-xs font-semibold text-gold-700 underline-offset-2 hover:underline"
+                  >
+                    Edited by you. Reset
+                  </button>
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <footer className="mt-5">
+          <h4 className="mb-1.5 text-sm font-semibold text-ink-soft">Original request</h4>
+          <blockquote className="whitespace-pre-wrap border-l-2 border-gold-500 pl-4 font-display text-lg italic leading-relaxed text-ink">
+            “{request}”
+          </blockquote>
+        </footer>
+      </article>
     </div>
   );
 }
@@ -97,23 +104,25 @@ export function ChecklistTab({
   const [newText, setNewText] = useState("");
   const [newKind, setNewKind] = useState<"deliver" | "confirm">("deliver");
   const groups = [
-    { kind: "deliver" as const, title: "Deliverables (confirmed)", empty: "Nothing is confirmed yet." },
-    { kind: "confirm" as const, title: "Confirm with the client before starting", empty: "Nothing left to confirm." },
+    { kind: "deliver" as const, title: "Deliverables", note: "confirmed by the client", empty: "Nothing is confirmed yet." },
+    { kind: "confirm" as const, title: "Confirm before starting", note: "still open", empty: "Nothing left to confirm." },
   ];
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-slate-600">Tick items off as you go. Click any line to edit it.</p>
-        <CopyButton primary label="Copy checklist" getText={() => checklistAsText(rows)} onCopied={announce} />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-ivory-100/75">Tick items off as you go. Click any line to edit it.</p>
+        <CopyButton variant="gold" label="Copy checklist" getText={() => checklistAsText(rows)} onCopied={announce} />
       </div>
-      <div className="space-y-4">
+      <div className="space-y-5">
         {groups.map((g) => {
           const list = rows.filter((r) => r.kind === g.kind);
           return (
             <section key={g.kind}>
-              <h3 className="mb-1.5 text-xs font-bold uppercase tracking-wide text-slate-500">{g.title}</h3>
+              <h3 className="mb-2 font-display text-xl font-semibold text-ivory-50">
+                {g.title} <span className="font-sans text-xs font-medium text-ivory-100/50">{g.note}</span>
+              </h3>
               {list.length ? (
-                <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
+                <ul className="glass-soft divide-y divide-gold-300/10 rounded-xl">
                   {list.map((r) => (
                     <li key={r.id} className="flex items-start gap-2 px-3 py-1.5">
                       <input
@@ -121,13 +130,13 @@ export function ChecklistTab({
                         checked={r.done}
                         onChange={(e) => onToggle(r.id, e.target.checked)}
                         aria-label={`Done: ${r.text}`}
-                        className="mt-2 h-4 w-4 shrink-0 accent-indigo-700"
+                        className="mt-2 h-4 w-4 shrink-0 accent-[#c9a04e]"
                       />
                       <AutoTextarea
                         value={r.text}
                         ariaLabel="Checklist item"
                         onChange={(v) => onEdit(r.id, v)}
-                        className={r.done ? "text-slate-400 line-through" : ""}
+                        className={r.done ? "text-ivory-100/40 line-through" : ""}
                       />
                       <IconButton label="Remove item" onClick={() => onRemove(r.id)}>
                         ✕
@@ -136,14 +145,14 @@ export function ChecklistTab({
                   ))}
                 </ul>
               ) : (
-                <p className="rounded-lg border border-dashed border-slate-200 p-3 text-sm text-slate-500">{g.empty}</p>
+                <p className="rounded-xl border border-dashed border-gold-300/20 p-3 text-sm text-ivory-100/55">{g.empty}</p>
               )}
             </section>
           );
         })}
       </div>
       <form
-        className="mt-4 flex flex-wrap gap-2"
+        className="mt-5 flex flex-wrap gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           if (!newText.trim()) return;
@@ -155,7 +164,7 @@ export function ChecklistTab({
           value={newKind}
           onChange={(e) => setNewKind(e.target.value as "deliver" | "confirm")}
           aria-label="Section"
-          className="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm"
+          className="field-dark px-2 py-2 text-sm"
         >
           <option value="deliver">Deliverable</option>
           <option value="confirm">To confirm</option>
@@ -165,10 +174,10 @@ export function ChecklistTab({
           onChange={(e) => setNewText(e.target.value)}
           placeholder="Add a checklist item"
           aria-label="New checklist item"
-          className="min-w-0 flex-1 rounded-md border border-slate-300 px-2 py-1.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+          className="field-dark min-w-0 flex-1 px-2.5 py-2 text-sm"
         />
-        <button type="submit" className="rounded-md bg-slate-800 px-3 py-1.5 text-sm font-semibold text-white">
-          Add
+        <button type="submit" className="btn-glass px-4 py-2 text-sm">
+          Add item
         </button>
       </form>
     </div>
@@ -198,34 +207,34 @@ export function QuestionsTab({
 
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-slate-600">
-          Ranked by impact on scope, price and timeline. Edit freely, then copy the ones shown.
-        </p>
-        <div className="flex gap-2">
-          <CopyButton primary label="Copy as email" getText={() => questionsAsEmail(texts())} onCopied={announce} />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-ivory-100/75">Ranked by impact on scope, price and timeline. Edit freely, then copy.</p>
+        <div className="flex flex-wrap gap-2">
+          <CopyButton variant="gold" label="Copy as email" getText={() => questionsAsEmail(texts())} onCopied={announce} />
           <CopyButton label="Copy as chat message" getText={() => questionsAsChat(texts())} onCopied={announce} />
         </div>
       </div>
       {rows.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-slate-200 p-3 text-sm text-slate-500">
+        <p className="rounded-xl border border-dashed border-gold-300/20 p-3 text-sm text-ivory-100/55">
           No open questions. Every decision is confirmed.
         </p>
       ) : (
-        <ol className="space-y-2">
+        <ol className="space-y-2.5">
           {shown.map((q, i) => (
-            <li key={q.id} className="flex items-start gap-2 rounded-lg border border-slate-200 bg-white px-2 py-1.5">
-              <span className="mt-1 w-6 shrink-0 text-right text-sm font-bold text-indigo-700">{i + 1}.</span>
+            <li key={q.id} className="glass-soft flex items-start gap-2 rounded-xl px-2 py-2">
+              <span className="w-8 shrink-0 pt-0.5 text-right font-display text-2xl font-semibold leading-none text-gold-300">
+                {i + 1}
+              </span>
               <div className="min-w-0 flex-1">
-                <AutoTextarea value={q.text} ariaLabel={`Question ${i + 1}`} onChange={(v) => onEdit(q.id, v)} />
-                <p className="px-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                <AutoTextarea value={q.text} ariaLabel={`Question ${i + 1}`} onChange={(v) => onEdit(q.id, v)} className="text-[15px]" />
+                <p className="px-2 text-xs text-ivory-100/50">
                   {q.category ? DECISION_BY_ID[q.category].label : "Your question"}
-                  {q.kind === "unclear" && " · clarifies vague wording"}
-                  {q.kind === "missing" && " · not mentioned"}
-                  {q.edited && " · edited"}
+                  {q.kind === "unclear" && ", clarifies vague wording"}
+                  {q.kind === "missing" && ", not mentioned"}
+                  {q.edited && ", edited"}
                 </p>
               </div>
-              <div className="flex shrink-0">
+              <div className="flex shrink-0 flex-col sm:flex-row">
                 <IconButton label="Move up" onClick={() => onMove(q.id, -1)} disabled={i === 0}>
                   ↑
                 </IconButton>
@@ -240,18 +249,18 @@ export function QuestionsTab({
           ))}
         </ol>
       )}
-      {(hidden > 0 || showAll) && rows.length > VISIBLE_QUESTIONS && (
+      {rows.length > VISIBLE_QUESTIONS && (
         <button
           type="button"
           onClick={() => setShowAll((v) => !v)}
-          className="mt-2 text-sm font-medium text-indigo-700 hover:underline"
+          className="focus-gold mt-3 text-sm font-semibold text-gold-300 hover:underline"
           aria-expanded={showAll}
         >
           {showAll ? "Show only the top 7" : `Show ${hidden} more question${hidden === 1 ? "" : "s"}`}
         </button>
       )}
       <form
-        className="mt-4 flex gap-2"
+        className="mt-5 flex gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           if (!newText.trim()) return;
@@ -265,10 +274,10 @@ export function QuestionsTab({
           onChange={(e) => setNewText(e.target.value)}
           placeholder="Add your own question"
           aria-label="New question"
-          className="min-w-0 flex-1 rounded-md border border-slate-300 px-2 py-1.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+          className="field-dark min-w-0 flex-1 px-2.5 py-2 text-sm"
         />
-        <button type="submit" className="rounded-md bg-slate-800 px-3 py-1.5 text-sm font-semibold text-white">
-          Add
+        <button type="submit" className="btn-glass px-4 py-2 text-sm">
+          Add question
         </button>
       </form>
     </div>

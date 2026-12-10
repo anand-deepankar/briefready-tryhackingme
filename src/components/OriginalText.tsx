@@ -54,7 +54,7 @@ export function OriginalText({
   return (
     <div
       ref={containerRef}
-      className="max-h-[60vh] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-slate-200 bg-white p-4 text-[15px] leading-8 text-slate-800"
+      className="max-h-[60vh] overflow-auto whitespace-pre-wrap break-words font-display text-[21px] leading-[1.85] text-ink"
     >
       {segments.map((seg) => {
         const piece = text.slice(seg.start, seg.end);
@@ -63,8 +63,8 @@ export function OriginalText({
         const selected = seg.items.some((i) => i.id === selectedId);
         const cls =
           top.label === "unclear"
-            ? "bg-amber-100 decoration-amber-600 decoration-wavy underline underline-offset-4"
-            : "bg-emerald-100 decoration-emerald-700 underline underline-offset-4";
+            ? "bg-[#fbe3b5] decoration-[#b86b12] decoration-wavy underline underline-offset-[5px]"
+            : "bg-[#d9ebdd] decoration-[#3f7d5c] underline underline-offset-[5px]";
         return (
           <mark
             key={seg.start}
@@ -79,7 +79,9 @@ export function OriginalText({
                 onSelect(top.id);
               }
             }}
-            className={`cursor-pointer rounded px-0.5 text-inherit ${cls} ${selected ? "outline-2 outline-offset-1 outline-indigo-600" : ""} focus-visible:outline-2 focus-visible:outline-indigo-700`}
+            className={`cursor-pointer rounded px-0.5 text-inherit transition-shadow ${cls} ${
+              selected ? "shadow-[0_0_0_2px_#9c7428]" : ""
+            } focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#9c7428]`}
           >
             {piece}
           </mark>
