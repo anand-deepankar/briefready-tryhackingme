@@ -3,7 +3,8 @@ import { DECISIONS } from "./decisions";
 import { CATEGORY_IDS } from "./types";
 import type { RawAiItem } from "./verify";
 
-const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
+// GROQ_BASE_URL is only for local testing against a mock server.
+const GROQ_URL = `${process.env.GROQ_BASE_URL ?? "https://api.groq.com/openai/v1"}/chat/completions`;
 export const PRIMARY_MODEL = "openai/gpt-oss-120b";
 export const BACKUP_MODEL = "openai/gpt-oss-20b";
 

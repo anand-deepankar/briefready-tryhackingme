@@ -12,26 +12,37 @@ const GROUPS: { label: Label; title: string; help: string }[] = [
   { label: "missing", title: "Missing", help: "Not mentioned at all. These need the client’s answer." },
 ];
 
+interface EditState {
+  id: string;
+  draft: string;
+}
+
 function ItemCard({
   item,
   selected,
+  edit,
+  setEdit,
   onSelect,
   onChange,
   onRemove,
 }: {
   item: ReviewItem;
   selected: boolean;
+  /** Editing state lives in the parent so it survives the card moving between groups. */
+  edit: EditState | null;
+  setEdit: (e: EditState | null) => void;
   onSelect: () => void;
   onChange: (patch: Partial<ReviewItem>) => void;
   onRemove: () => void;
 }) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(item.statement);
+  const editing = edit?.id === item.id;
+  const draft = editing ? edit.draft : item.statement;
+  const setDraft = (v: string) => setEdit({ id: item.id, draft: v });
   const ref = useRef<HTMLLIElement>(null);
 
   useEffect(() => {
-    if (selected) ref.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [selected]);
+    if (selected || editing) ref.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [selected, editing]);
 
   const showCategory = item.statement !== DECISION_BY_ID[item.category].label;
   return (
@@ -54,10 +65,7 @@ function ItemCard({
               const next = e.target.value as Label;
               onChange({ label: next, edited: true, reason: "Label changed by you." });
               // A missing point has no wording yet, so ask for it straight away.
-              if (item.label === "missing" && next !== "missing") {
-                setDraft("");
-                setEditing(true);
-              }
+              if (item.label === "missing" && next !== "missing") setEdit({ id: item.id, draft: "" });
             }}
             aria-label="Change label"
             className="rounded-md border border-slate-200 bg-white py-1 pl-1.5 pr-6 text-xs text-slate-700 focus:border-indigo-500 focus:outline-none"
@@ -68,10 +76,7 @@ function ItemCard({
           </select>
           <IconButton
             label="Edit wording"
-            onClick={() => {
-              setDraft(item.statement);
-              setEditing((v) => !v);
-            }}
+            onClick={() => setEdit(editing ? null : { id: item.id, draft: item.statement })}
           >
             ✎
           </IconButton>
@@ -86,7 +91,7 @@ function ItemCard({
             onSubmit={(e) => {
               e.preventDefault();
               onChange({ statement: draft.trim() || item.statement, edited: true });
-              setEditing(false);
+              setEdit(null);
             }}
             className="flex gap-2"
           >
@@ -226,6 +231,7 @@ export function ReviewTab({
   onRemoveItem: (id: string) => void;
   onAddItem: (item: ReviewItem) => void;
 }) {
+  const [edit, setEdit] = useState<EditState | null>(null);
   return (
     <div className="space-y-5">
       {GROUPS.map((g) => {
@@ -246,6 +252,8 @@ export function ReviewTab({
                     key={it.id}
                     item={it}
                     selected={it.id === selectedId}
+                    edit={edit}
+                    setEdit={setEdit}
                     onSelect={() => onSelect(it.id)}
                     onChange={(p) => onChangeItem(it.id, p)}
                     onRemove={() => onRemoveItem(it.id)}

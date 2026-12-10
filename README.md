@@ -1,36 +1,148 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BriefReady
 
-## Getting Started
+**Turn a vague project request into a brief you can trust. Every fact is quoted, every gap becomes a question, and nothing is assumed.**
 
-First, run the development server:
+Team **Byte by Byte** · TryHackingMe Hackathon, Round 2 (The Build)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+**Live app:** _add the Vercel link here_
+
+---
+
+## The problem
+
+Freelancers and small teams get project requests like *“Build a modern website quickly.”* Pages, features, content, deadline, budget and what “done” means are left out. Each side fills the gaps with its own assumptions, and the mismatch shows up late as rework, unpaid work and disputes. A tool that “helpfully” fills those gaps makes it worse, because a guess then looks like an agreed fact.
+
+## What BriefReady does
+
+Paste one request and get, in seconds:
+
+1. **A side-by-side review.** The original request is on the left with highlights. Every point is on the right, labelled **Confirmed**, **Unclear** or **Missing**, with the client’s exact words. Clicking a highlight jumps to its point, and “Show in request” jumps back.
+2. **An editable draft brief** covering 12 standard project decisions. Only confirmed details are filled in; everything else reads **“To be confirmed”**. The original request is quoted at the end.
+3. **A deliverables checklist**: what was confirmed to deliver, plus what to confirm before starting.
+4. **Prioritised client questions**: at most 7 shown, ranked by impact on scope, price and timeline, ready to copy as an email or chat message.
+
+Everything is editable. You can change any label or wording, remove or add points, edit any brief line, tick checklist items, and reorder or add questions. Your edits are marked, and every section has copy buttons.
+
+## Completed features (Round 2)
+
+| Capability from the problem statement | Status |
+|---|---|
+| Accept one pasted request (8,000-character limit) and show the original alongside the review | ✅ |
+| Extract deliverables, features, constraints, dates and responsibilities into 12 decision categories | ✅ |
+| Label each point Confirmed / Unclear / Missing with the exact phrase it came from | ✅ |
+| Flag vague terms (“modern”, “ASAP”, “cheap”, Hinglish “jaldi”, “simple sa”…) and unsettled decisions | ✅ |
+| Editable brief and checklist built from confirmed details only, gaps marked “To be confirmed” | ✅ |
+| Short, prioritised, copyable client questions (email or chat format) | ✅ |
+| **Quote verification:** AI points whose quote isn’t in the request are dropped | ✅ |
+| **12-point decision coverage:** anything not mentioned becomes Missing | ✅ |
+| Rules-only fallback when the AI is unavailable, with a clear banner | ✅ |
+| Emails and phone numbers masked before analysis | ✅ |
+| Results saved in the browser only; works on mobile; keyboard and screen-reader friendly | ✅ |
+| 8 built-in example requests, including Hinglish, contradictory and prompt-injection cases | ✅ |
+
+## How it works
+
+```
+Pasted request
+   │
+   ▼
+A. Pre-process (code)   mask emails/phones · vague-term list · keyword rules · date parsing (chrono-node)
+   │
+   ▼
+B. Extract (AI)         Groq openai/gpt-oss-120b, strict JSON schema: category, label, exact quote, reason, question
+   │                    backup: gpt-oss-20b · if both fail: rules only
+   ▼
+C. Verify (code)        each quote must exist in the request, or the point is dropped
+   │                    vague words force “Unclear” · rule findings fill gaps the AI missed
+   ▼
+D. Coverage (code)      any of the 12 decisions with no supporting text → “Missing”
+   │
+   ▼
+E. Compose (code)       brief + checklist from Confirmed only · questions ranked by tier
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+**Why the hybrid?** Language models understand loose wording well but can produce plausible details that aren’t in the text. Steps C and D turn the problem statement’s key rule, *don’t present assumptions as facts*, into code that runs every time.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+The 12 decisions: deliverable, size, features, content and assets, style, platforms, deadline, budget, responsibilities and approvals, technical setup, definition of done, and after launch. Tier 1 (scope, price, time) questions are asked first.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Tech stack
 
-## Learn More
+| Layer | Choice |
+|---|---|
+| Framework | Next.js 16 (App Router) + React 19 + TypeScript |
+| Styling | Tailwind CSS 4 |
+| AI | Groq API: `openai/gpt-oss-120b` (structured outputs, strict mode), backup `openai/gpt-oss-20b` |
+| Validation | Zod (AI output is rejected unless it matches the schema) |
+| Dates | chrono-node |
+| Tests | Vitest (engine unit tests) + Playwright browser checks during development |
+| Hosting | Vercel |
+| Storage | None on the server; `localStorage` in the user’s browser only |
 
-To learn more about Next.js, take a look at the following resources:
+## Privacy and security
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **No accounts, no database.** Requests are processed in memory and never stored or logged by BriefReady.
+- **Contact details are masked** (emails, phone numbers) before any text reaches the AI provider.
+- **Groq** is used because its free tier needs no card and, per Groq, it does not train on API inputs or keep inference data by default.
+- **API key server-side only** (`GROQ_API_KEY` environment variable). It is never sent to the browser or committed.
+- **Prompt-injection resistant.** The request is wrapped as data, output must match a strict schema, and quote verification means injected text can’t create unquoted “facts”.
+- Input limit (8,000 characters) and per-IP rate limiting (20 analyses per 10 minutes).
+- Output is rendered as text by React, which escapes it.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Run it locally
 
-## Deploy on Vercel
+```bash
+npm install
+cp .env.example .env.local     # then paste your Groq key (free at console.groq.com)
+npm run dev                    # http://localhost:3000
+npm test                       # engine unit tests
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Without `GROQ_API_KEY` the app still works in rules-only mode.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Deploy (Vercel)
+
+1. Import this repository in Vercel.
+2. Add the environment variable `GROQ_API_KEY`.
+3. Deploy. Every push to `main` redeploys automatically.
+
+## Project structure
+
+```
+src/app/page.tsx              page shell (header, footer)
+src/app/api/analyse/route.ts  POST: analyse a request · GET: is AI configured?
+src/components/               BriefReadyApp (state), OriginalText (highlights), ReviewTab, OutputTabs (brief, checklist, questions)
+src/lib/decisions.ts          the 12 decisions, tiers and question wording
+src/lib/vague.ts              vague-term list (English + Hinglish)
+src/lib/rules.ts              keyword, budget, date and masking rules
+src/lib/llm.ts                Groq call, prompt and JSON schema
+src/lib/verify.ts             quote verification, merging, coverage
+src/lib/compose.ts            brief, checklist, questions and copy formats
+src/lib/engine.test.ts        unit tests
+```
+
+## Changes from the Round 1 plan
+
+| Plan said | What we did | Why |
+|---|---|---|
+| Anthropic Claude as the AI model | Groq `openai/gpt-oss-120b` | Free tier with no card, no training on API inputs, strict JSON schema support |
+| shadcn/ui components | Hand-built Tailwind components | Fewer dependencies and faster to build; accessibility kept (labels, keyboard, contrast) |
+| Three improvements built in Round 2 | Quote verification, decision coverage and ranked questions are part of the core | They are how the core avoids assumptions, so they couldn’t wait |
+| Contact masking as a “could” | Built and on by default | Cheap to build, big privacy gain |
+
+## Planned for Round 3
+
+1. **Client-reply loop.** Paste the client’s answers; BriefReady resolves Unclear and Missing points from them (with quotes from the reply) and updates the brief.
+2. **Project-type checklists.** Separate decision maps and questions for websites, mobile apps and branding/design work.
+3. **Hindi and Hinglish support.** Understand mixed-language requests better and write questions in the client’s language.
+
+## Team
+
+| Member | Role |
+|---|---|
+| Deepankar Anand | Product, research and documentation |
+| Juwariyah Anam | Frontend and UX |
+| Suhani Koul | AI pipeline and quality |
+
+## AI disclosure
+
+Large parts of this codebase were written with help from an AI coding assistant (Claude, by Anthropic). Commits it helped with carry a `Co-Authored-By: Claude` line. The team directed the work, reviewed the code and is responsible for it. At runtime, the app uses Groq-hosted open-weight models for analysis, as described above. All example requests in the app are invented for demonstration.
