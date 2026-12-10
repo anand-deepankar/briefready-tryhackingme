@@ -33,6 +33,9 @@ export const SessionEdits = z.object({
     custom: z.array(z.object({ id: str(80), text: str(800) })).max(40),
     order: z.array(str(80)).max(200).nullable(),
   }),
+  progress: z
+    .object({ dueAt: z.number().int().min(0).max(4_102_444_800_000).nullable() })
+    .optional(),
 });
 
 export function clientIp(request: Request): string {

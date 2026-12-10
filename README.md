@@ -24,7 +24,8 @@ Paste one request and get, in seconds:
 Everything is editable. You can change any label or wording, remove or add points, edit any brief line, tick checklist items, and reorder or add questions. Your edits are marked, and every section has copy buttons.
 
 5. **A rough project sketch** at the bottom: a wireframe of how the website, app or design might look, built **only from confirmed details**. Anything still open shows as a hatched “to be confirmed” block, and the sketch fills in as points are confirmed.
-6. **Previous requests**: a pop-up listing every request added to the shared history. Anyone can open them (read-only) and review new ones. **Only the owner**, signed in with a password, can change or delete saved requests.
+6. **Live project progress**: the checklist doubles as checkpoints. As the owner ticks them, everyone following the project sees a progress bar move and a countdown to the expected delivery ("Sit tight: your website is coming in 2 days 5 hours"). Viewers’ pages refresh on their own every 15 seconds.
+7. **Previous requests**: a pop-up listing every request added to the shared history. Anyone can open them (read-only) and review new ones. **Only the owner**, signed in with a password, can change or delete saved requests.
 
 ## Completed features (Round 2)
 
@@ -45,6 +46,7 @@ Everything is editable. You can change any label or wording, remove or add point
 | Rough project sketch (website, mobile app or design) from confirmed details only | ✅ |
 | Shared “Previous requests” history; viewers read-only, owner can edit (auto-saved) and delete | ✅ |
 | Owner sign-in: password, signed httpOnly cookie, login throttling; server enforces every permission | ✅ |
+| Live progress: checkpoints, progress bar, delivery countdown, auto-refresh for viewers | ✅ |
 
 ## How it works
 
@@ -99,7 +101,8 @@ The 12 decisions: deliverable, size, features, content and assets, style, platfo
 
 ## Testing
 
-- **21 unit tests** for the analysis engine (`npm test`).
+- **23 unit tests** for the analysis engine and progress maths (`npm test`).
+- **13 live-progress checks**: a viewer’s page updates on its own when the owner ticks checkpoints or sets a date ([`docs/testing/live_progress.py`](docs/testing/live_progress.py)).
 - **28 permission checks** for the shared history (viewer vs owner, direct API attempts, cookie flags, login throttling) in [`docs/testing/history_permissions.py`](docs/testing/history_permissions.py).
 - **5 simulated persona walkthroughs** (phone, desktop, Hinglish, keyboard-only, privacy) run in a real browser: 32/40 checks passed in round 1, and **40/40 after fixes**. See [docs/testing](docs/testing/README.md). The personas are invented and scripted, not real users.
 - axe-core accessibility scan: no serious or critical issues.

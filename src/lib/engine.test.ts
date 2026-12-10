@@ -5,6 +5,7 @@ import { DECISIONS } from "./decisions";
 import { maskContacts } from "./rules";
 import { SAMPLES } from "./samples";
 import { locateQuote } from "./verify";
+import { deliverableNoun, newSession, progressOf, timeLeft } from "./session";
 import { findVagueTerms } from "./vague";
 
 const NOW = new Date("2026-12-10T10:00:00+05:30");
@@ -181,6 +182,28 @@ describe("fixes found by persona testing", () => {
   });
   it("flags “fast” as vague", async () => {
     expect(await unclearQuotes("Keep it fast.")).toContain("fast");
+  });
+});
+
+describe("progress and countdown", () => {
+  const H = 3600_000;
+  it("formats time left in plain words", () => {
+    expect(timeLeft(2 * 24 * H + 5 * H, 0)).toBe("2 days 5 hours");
+    expect(timeLeft(3 * H + 12 * 60_000, 0)).toBe("3 hours 12 minutes");
+    expect(timeLeft(18 * 60_000, 0)).toBe("18 minutes");
+    expect(timeLeft(30_000, 0)).toBe("under a minute");
+    expect(timeLeft(-1, 0)).toBeNull();
+  });
+  it("counts ticked checkpoints and names the deliverable", async () => {
+    const s = newSession(await analyseRequest(sample("bakery"), { now: NOW }));
+    const before = progressOf(s);
+    expect(before.done).toBe(0);
+    expect(before.total).toBeGreaterThan(3);
+    const first = (await import("./session")).deriveChecklist(s)[0].id;
+    const after = progressOf({ ...s, checklist: { ...s.checklist, done: { [first]: true } } });
+    expect(after.done).toBe(1);
+    expect(after.percent).toBe(Math.round(100 / before.total));
+    expect(deliverableNoun(s)).toBe("website");
   });
 });
 

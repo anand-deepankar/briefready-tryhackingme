@@ -9,7 +9,9 @@ import {
   deriveBrief,
   deriveChecklist,
   deriveQuestions,
+  deliverableNoun,
   loadLocal,
+  progressOf,
   newSession,
   saveLocal,
   type Session,
@@ -18,6 +20,7 @@ import type { AnalysisResult, ReviewItem } from "@/lib/types";
 import { newId } from "@/lib/verify";
 import { Dossier } from "./Dossier";
 import { HistoryModal, OPEN_HISTORY_EVENT } from "./HistoryModal";
+import { ProgressPanel } from "./ProgressPanel";
 import { ProjectSketch } from "./ProjectSketch";
 import { OriginalText } from "./OriginalText";
 import { BriefTab, ChecklistTab, QuestionsTab } from "./OutputTabs";
@@ -47,6 +50,8 @@ export function BriefReadyApp() {
   const [replaceId, setReplaceId] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const dirty = useRef(false);
+  const [lastSynced, setLastSynced] = useState<number | null>(null);
+  const lastUpdatedAt = useRef<number | null>(null);
 
   // Restore the last session from this browser (after hydration, so server and client HTML match).
   useEffect(() => {
@@ -90,11 +95,11 @@ export function BriefReadyApp() {
       dirty.current = false;
       setSaveState("saving");
       try {
-        const { items, briefEdits, checklist, questions } = session;
+        const { items, briefEdits, checklist, questions, progress } = session;
         const res = await fetch(`/api/requests/${entryId}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ items, briefEdits, checklist, questions }),
+          body: JSON.stringify({ items, briefEdits, checklist, questions, progress: progress ?? { dueAt: null } }),
         });
         setSaveState(res.ok ? "saved" : "error");
       } catch {
@@ -103,6 +108,34 @@ export function BriefReadyApp() {
     }, 700);
     return () => clearTimeout(t);
   }, [session, entryId, isOwner, readOnly]);
+
+  // Live updates: someone following a saved project (not the owner) sees changes within 15 seconds.
+  const following = Boolean(session && entryId && fromHistory && !isOwner);
+  useEffect(() => {
+    if (!following || !entryId) return;
+    let stopped = false;
+    const poll = async () => {
+      try {
+        const res = await fetch(`/api/requests/${entryId}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = (await res.json()) as { entry?: HistoryEntry };
+        if (stopped || !data.entry) return;
+        if (data.entry.updatedAt !== lastUpdatedAt.current) {
+          lastUpdatedAt.current = data.entry.updatedAt;
+          dirty.current = false;
+          setSession(data.entry.session);
+        }
+        setLastSynced(Date.now());
+      } catch {
+        // Offline for a moment; the next poll will catch up.
+      }
+    };
+    const t = setInterval(poll, 15_000);
+    return () => {
+      stopped = true;
+      clearInterval(t);
+    };
+  }, [following, entryId]);
 
   const announce = useCallback((msg: string) => {
     setStatus(msg);
@@ -159,6 +192,8 @@ export function BriefReadyApp() {
       const data = (await res.json()) as { entry?: HistoryEntry; owner?: boolean; error?: string };
       if (!res.ok || !data.entry) throw new Error(data.error || "That request couldn’t be opened.");
       dirty.current = false;
+      lastUpdatedAt.current = data.entry.updatedAt;
+      setLastSynced(Date.now());
       setSession(data.entry.session);
       setEntryId(id);
       setIsOwner(Boolean(data.owner));
@@ -196,6 +231,7 @@ export function BriefReadyApp() {
   const brief = useMemo(() => (session ? deriveBrief(session) : []), [session]);
   const checklist = useMemo(() => (session ? deriveChecklist(session) : []), [session]);
   const questions = useMemo(() => (session ? deriveQuestions(session) : []), [session]);
+  const progress = useMemo(() => (session ? progressOf(session) : null), [session]);
 
   function selectItem(id: string) {
     setSelectedId(id);
@@ -400,6 +436,21 @@ export function BriefReadyApp() {
       >
         {historyNote}
       </p>
+
+      {progress && (
+        <ProgressPanel
+          info={progress}
+          rows={checklist}
+          noun={deliverableNoun(session)}
+          canEdit={!readOnly}
+          live={following}
+          lastSynced={lastSynced}
+          onToggle={(id, done) =>
+            update((s) => ({ ...s, checklist: { ...s.checklist, done: { ...s.checklist.done, [id]: done } } }))
+          }
+          onSetDue={(dueAt) => update((s) => ({ ...s, progress: { dueAt } }))}
+        />
+      )}
 
       {result.notice && (
         <p role="status" className="mb-5 rounded-xl border border-[#d58a2c]/45 bg-[#b86b12]/20 px-4 py-2.5 text-sm text-[#fde3b8]">

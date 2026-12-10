@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { HistorySummary, StorageMode } from "@/lib/history";
+import { timeLeft } from "@/lib/session";
 import { LabelBadge } from "./ui";
 
 export const OPEN_HISTORY_EVENT = "briefready:open-history";
@@ -49,6 +50,7 @@ export function HistoryModal({
   const [password, setPassword] = useState("");
   const [signInError, setSignInError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [loadedAt, setLoadedAt] = useState(0);
   const dialogRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
@@ -56,6 +58,7 @@ export function HistoryModal({
       const res = await fetch("/api/requests", { cache: "no-store" });
       const json = (await res.json()) as ListResponse;
       setData(json);
+      setLoadedAt(Date.now());
       onOwnerChange(json.owner);
       setError(null);
     } catch {
@@ -192,6 +195,21 @@ export function HistoryModal({
                     <span className="ml-1">· {when(e.createdAt)}</span>
                     {e.editedByOwner && <span className="rounded-full bg-gold-500/15 px-2 py-0.5 text-gold-200">Updated by owner</span>}
                   </div>
+                  {e.progress && e.progress.total > 0 && (
+                    <div className="mt-2 flex items-center gap-2">
+                      <div className="h-1.5 w-28 overflow-hidden rounded-full bg-mahogany-950/70">
+                        <div className="h-full rounded-full bg-gold-400" style={{ width: `${e.progress.percent}%` }} />
+                      </div>
+                      <span className="text-xs text-ivory-100/70">
+                        {e.progress.percent}% done
+                        {e.progress.dueAt
+                          ? timeLeft(e.progress.dueAt, loadedAt)
+                            ? `, ready in ${timeLeft(e.progress.dueAt, loadedAt)}`
+                            : ", past the expected date"
+                          : ""}
+                      </span>
+                    </div>
+                  )}
                 </button>
                 {owner &&
                   (confirmDelete === e.id ? (

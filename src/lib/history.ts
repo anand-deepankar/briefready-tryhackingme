@@ -1,4 +1,4 @@
-import type { Session } from "./session";
+import { progressOf, type ProgressInfo, type Session } from "./session";
 import type { ReviewItem } from "./types";
 
 /** A reviewed request in the shared history. */
@@ -10,6 +10,7 @@ export interface HistoryEntry {
   preview: string;
   counts: { confirmed: number; unclear: number; missing: number };
   editedByOwner: boolean;
+  progress?: ProgressInfo;
   session: Session;
 }
 
@@ -67,6 +68,7 @@ export function buildEntry(id: string, session: Session, now: number, previous?:
     preview: session.result.request.replace(/\s+/g, " ").trim().slice(0, 160),
     counts: countLabels(session.items),
     editedByOwner: Boolean(previous),
+    progress: progressOf(session),
     session,
   };
 }
