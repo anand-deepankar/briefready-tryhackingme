@@ -136,6 +136,96 @@ function ItemCard({
   );
 }
 
+/** A compact glass tile for a decision the client didn’t mention. Shown three to a row. */
+function MissingTile({
+  item,
+  readOnly,
+  edit,
+  setEdit,
+  onChange,
+  onRemove,
+}: {
+  item: ReviewItem;
+  readOnly: boolean;
+  edit: EditState | null;
+  setEdit: (e: EditState | null) => void;
+  onChange: (patch: Partial<ReviewItem>) => void;
+  onRemove: () => void;
+}) {
+  const editing = edit?.id === item.id;
+  return (
+    <li className="glass relative flex flex-col overflow-hidden rounded-xl p-3 transition-transform duration-150 hover:-translate-y-0.5">
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#c94b5d]/80 via-[#e08a96]/60 to-transparent"
+      />
+      <div className="flex items-start justify-between gap-2">
+        {editing ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              onChange({ statement: edit.draft.trim() || item.statement, edited: true });
+              setEdit(null);
+            }}
+            className="flex min-w-0 flex-1 gap-1.5"
+          >
+            <input
+              autoFocus
+              value={edit.draft}
+              onChange={(e) => setEdit({ id: item.id, draft: e.target.value })}
+              placeholder="What did the client say?"
+              aria-label="Edit this point"
+              className="field-dark min-w-0 flex-1 px-2 py-1 text-sm"
+            />
+            <button type="submit" className="btn-gold px-2.5 py-1 text-xs">
+              Save
+            </button>
+          </form>
+        ) : (
+          <p className="text-[15px] font-semibold leading-snug text-ivory-50">
+            <span className="sr-only">Missing: </span>
+            {item.statement}
+          </p>
+        )}
+        {!readOnly && !editing && (
+          <div className="-mr-1 -mt-1 flex shrink-0">
+            <IconButton label="Edit wording" onClick={() => setEdit({ id: item.id, draft: item.statement })}>
+              ✎
+            </IconButton>
+            <IconButton label="Remove this point" onClick={onRemove}>
+              ✕
+            </IconButton>
+          </div>
+        )}
+      </div>
+      {item.edited && <p className="mt-1 text-xs font-medium text-gold-200">Edited by you</p>}
+      {item.question && (
+        <p className="mt-2 flex-1 text-[13px] leading-snug text-ivory-100/80">
+          <span className="font-semibold text-gold-300">Ask: </span>
+          {item.question}
+        </p>
+      )}
+      {!readOnly && (
+        <select
+          value={item.label}
+          onChange={(e) => {
+            const next = e.target.value as Label;
+            onChange({ label: next, edited: true, reason: "Label changed by you." });
+            // A missing point has no wording yet, so ask for it straight away.
+            if (next !== "missing") setEdit({ id: item.id, draft: "" });
+          }}
+          aria-label="Change label"
+          className="field-dark mt-3 w-full py-1 pl-2 pr-6 text-xs"
+        >
+          <option value="missing">Missing</option>
+          <option value="unclear">Mark as unclear</option>
+          <option value="confirmed">Mark as confirmed</option>
+        </select>
+      )}
+    </li>
+  );
+}
+
 function AddItemForm({ onAdd }: { onAdd: (item: ReviewItem) => void }) {
   const [open, setOpen] = useState(false);
   const [category, setCategory] = useState<CategoryId>("features");
@@ -249,7 +339,21 @@ export function ReviewTab({
               </h3>
               <p className="text-xs text-ivory-100/55">{g.help}</p>
             </div>
-            {list.length ? (
+            {list.length && g.label === "missing" ? (
+              <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                {list.map((it) => (
+                  <MissingTile
+                    key={it.id}
+                    item={it}
+                    readOnly={readOnly}
+                    edit={edit}
+                    setEdit={setEdit}
+                    onChange={(p) => onChangeItem(it.id, p)}
+                    onRemove={() => onRemoveItem(it.id)}
+                  />
+                ))}
+              </ul>
+            ) : list.length ? (
               <ul className="space-y-2.5">
                 {list.map((it) => (
                   <ItemCard
