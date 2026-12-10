@@ -4,7 +4,7 @@
 
 Team **Byte by Byte** · TryHackingMe Hackathon, Round 2 (The Build)
 
-**Live app:** _add the Vercel link here_
+**Live app:** https://briefready-tryhackingme.vercel.app
 
 ---
 
