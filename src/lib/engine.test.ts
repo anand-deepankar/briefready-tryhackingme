@@ -69,7 +69,7 @@ describe("rules-only analysis", () => {
     expect(st).toContain("Budget approx. ₹40,000");
     expect(st).toContain("Menu");
     expect(st).toContain("Online ordering");
-    expect(st.some((s) => s.includes("nephew will send the photos"))).toBe(true);
+    expect(st).toContain("Client provides the photos");
   });
 
   it("reads explicit dates and approvals in the clinic request", async () => {

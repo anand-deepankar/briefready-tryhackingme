@@ -214,12 +214,24 @@ export function findDates(text: string, now: Date = new Date()): RuleFinding[] {
   return out;
 }
 
+const ASSET_RE = /photos|images|pictures|logo|content|text|copy|product (?:data|details|list)/gi;
+
+function assets(match: string): string {
+  const found = [...new Set((match.match(ASSET_RE) ?? []).map((a) => a.toLowerCase()))];
+  if (!found.length) return "content";
+  return found.length === 1 ? found[0] : `${found.slice(0, -1).join(", ")} and ${found[found.length - 1]}`;
+}
+
+function capitalise(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
 /** All deterministic findings for a request. */
 export function runRules(text: string, now: Date = new Date()): RuleFinding[] {
   const stated = "Stated in the request.";
   const content = [
-    ...findRegex(text, CONTENT_RE, "content", (m) => `Client provides content: “${m}”`, stated),
-    ...findRegex(text, CONTENT_FROM_RE, "content", (m) => `Content source: “${m}”`, stated),
+    ...findRegex(text, CONTENT_RE, "content", (m) => `Client provides the ${assets(m)}`, stated),
+    ...findRegex(text, CONTENT_FROM_RE, "content", (m) => `${capitalise(m.replace(/\s+will\s+(come|be provided|be sent|be shared|be supplied)\s+/i, " comes "))}`, stated),
   ];
   const insideContent = (f: RuleFinding) => content.some((c) => f.start < c.end && c.start < f.end);
   return [
@@ -227,7 +239,13 @@ export function runRules(text: string, now: Date = new Date()): RuleFinding[] {
     ...findKeywords(text, FEATURES, "features", stated),
     ...findKeywords(text, PLATFORMS, "platforms", stated).slice(0, 1),
     ...content,
-    ...findRegex(text, APPROVAL_RE, "responsibilities", (m) => `Approval: “${m}”`, stated),
+    ...findRegex(
+      text,
+      APPROVAL_RE,
+      "responsibilities",
+      (m) => `Approved by ${m.split(/\s+(?:will|shall|is going to)\s+/i)[0]}`,
+      stated,
+    ),
     ...findRegex(text, REVISIONS_RE, "done", (m) => `Revisions: ${m}`, stated),
     ...findRegex(text, HOSTING_RE, "technical", (m) => `Mentions: ${m}`, stated),
     ...findRegex(text, PAGE_COUNT_RE, "size", (m) => `Size: ${m}`, stated),

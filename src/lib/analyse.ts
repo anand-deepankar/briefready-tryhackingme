@@ -3,7 +3,7 @@ import { maskContacts, runRules } from "./rules";
 import type { AnalysisResult } from "./types";
 import { buildItems, type RawAiItem } from "./verify";
 
-export const MAX_REQUEST_CHARS = 8000;
+export { MAX_REQUEST_CHARS } from "./limits";
 
 export interface AnalyseOptions {
   apiKey?: string;
