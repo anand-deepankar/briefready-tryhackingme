@@ -11,28 +11,7 @@ export interface RuleFinding {
   reason: string;
 }
 
-// ---------------------------------------------------------------------------
-// Contact-detail masking (privacy: these never reach the AI provider)
-// ---------------------------------------------------------------------------
-
-const EMAIL_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
-const PHONE_RE = /(?<![\w])(?:\+?\d{1,3}[\s-]?)?(?:\(?\d{2,5}\)?[\s-]?)?\d{3,5}[\s-]?\d{4,5}(?![\w])/g;
-
-export function maskContacts(text: string): { text: string; count: number } {
-  let count = 0;
-  const masked = text
-    .replace(EMAIL_RE, () => {
-      count++;
-      return "[email hidden]";
-    })
-    .replace(PHONE_RE, (m) => {
-      const digits = m.replace(/\D/g, "");
-      if (digits.length < 10 || digits.length > 13) return m;
-      count++;
-      return "[phone hidden]";
-    });
-  return { text: masked, count };
-}
+export { maskContacts } from "./privacy";
 
 // ---------------------------------------------------------------------------
 // Keyword rules (used on their own in rules-only mode, and to back up the AI)
@@ -43,7 +22,11 @@ function wordRe(source: string): RegExp {
 }
 
 const DELIVERABLES: [string, string][] = [
-  ["e-?commerce (?:web)?site|e-?commerce store|online (?:store|shop)", "Online store (e-commerce site)"],
+  [
+    "e-?commerce (?:web)?site|e-?commerce store|online (?:store|shop)|(?:shopify|woocommerce|woo-?commerce) (?:store|shop|site|website)",
+    "Online store (e-commerce site)",
+  ],
+  ["menu card(?: design)?|menu design", "Menu card design"],
   ["landing page", "Landing page"],
   ["web ?app(?:lication)?", "Web app"],
   ["(?:android and ios|ios and android|android|ios|iphone|mobile) apps?", "Mobile app"],
@@ -67,7 +50,7 @@ const FEATURES: [string, string][] = [
   ["reminders?|notifications?", "Reminders / notifications"],
   ["blog", "Blog"],
   ["gallery|portfolio", "Gallery / portfolio"],
-  ["(?:show|display) (?:our |the )?menu|menu", "Menu"],
+  ["(?:show|display) (?:our |the )?menu(?! card| design)|menu(?! card| design)", "Menu"],
   ["search", "Search"],
   ["admin panel|admin dashboard|cms", "Admin panel / CMS"],
   ["google maps?|location map|map", "Map"],
@@ -89,6 +72,10 @@ const PLATFORMS: [string, string][] = [
 
 const CONTENT_RE = wordRe(
   "(?:we(?:'ll| will| shall)|i(?:'ll| will)|[\\p{L}]+ will|client will)\\s+(?:send|provide|share|give|supply)\\s+(?:you\\s+)?(?:the\\s+|our\\s+|all\\s+)?(?:photos|images|pictures|logo|content|text|copy|product (?:data|details|list))(?:\\s+and\\s+(?:the\\s+)?(?:photos|images|pictures|logo|content|text|copy))?",
+);
+
+const CONTENT_SOURCE_RE = wordRe(
+  "(?:my|our)\\s+(?:insta(?:gram)?|facebook|fb|google drive|drive|website|site|page|catalogue|catalog)\\s+has\\s+(?:the\\s+|our\\s+|some\\s+|all\\s+)?(?:pics|photos|images|pictures|content|videos|product photos)",
 );
 
 const CONTENT_FROM_RE = wordRe(
@@ -113,6 +100,11 @@ const SECTIONS_RE = wordRe("sections?:\\s*[^.\\n]+");
 
 const CURRENCY = "(?:₹|rs\\.?|inr|\\$|usd|€|eur|£|gbp)";
 const AMOUNT = "\\d[\\d,]*(?:\\.\\d+)?\\s?(?:k|lakhs?|lacs?|crores?|thousand)?";
+const BUDGET_WORD_RE = new RegExp(
+  `budget\\s*(?:is|hai|of|:|=|around|approx\\.?|about|~|roughly)?\\s*(?:around|approx\\.?|about|~|roughly)?\\s*(?:${CURRENCY}\\s?)?\\d[\\d,]*(?:\\.\\d+)?\\s?(?:k|lakhs?|lacs?|thousand)?(?:\\s*(?:-|to)\\s*(?:${CURRENCY}\\s?)?\\d[\\d,]*(?:\\.\\d+)?\\s?(?:k|lakhs?|lacs?|thousand)?)?`,
+  "gi",
+);
+
 const BUDGET_RE = new RegExp(
   `(?:(?:around|approx\\.?|approximately|about|under|up ?to|upto|max(?:imum)?|roughly|within|~)\\s*)?(?:${CURRENCY}\\s?${AMOUNT}|${AMOUNT}\\s?(?:rupees|rs\\.?|inr|usd|dollars))(?:\\s*(?:-|to)\\s*(?:${CURRENCY}\\s?)?${AMOUNT})?`,
   "gi",
@@ -214,7 +206,7 @@ export function findDates(text: string, now: Date = new Date()): RuleFinding[] {
   return out;
 }
 
-const ASSET_RE = /photos|images|pictures|logo|content|text|copy|product (?:data|details|list)/gi;
+const ASSET_RE = /photos|pics|images|pictures|logo|content|text|copy|videos|product (?:data|details|list)/gi;
 
 function assets(match: string): string {
   const found = [...new Set((match.match(ASSET_RE) ?? []).map((a) => a.toLowerCase()))];
@@ -231,6 +223,13 @@ export function runRules(text: string, now: Date = new Date()): RuleFinding[] {
   const stated = "Stated in the request.";
   const content = [
     ...findRegex(text, CONTENT_RE, "content", (m) => `Client provides the ${assets(m)}`, stated),
+    ...findRegex(
+      text,
+      CONTENT_SOURCE_RE,
+      "content",
+      (m) => `Client provides the ${assets(m).replace("pics", "photos")} (from their ${m.match(/insta(?:gram)?|facebook|fb|google drive|drive|website|site|page|catalogue|catalog/i)?.[0] ?? "own channels"})`,
+      stated,
+    ),
     ...findRegex(text, CONTENT_FROM_RE, "content", (m) => `${capitalise(m.replace(/\s+will\s+(come|be provided|be sent|be shared|be supplied)\s+/i, " comes "))}`, stated),
   ];
   const insideContent = (f: RuleFinding) => content.some((c) => f.start < c.end && c.start < f.end);
@@ -258,6 +257,13 @@ export function runRules(text: string, now: Date = new Date()): RuleFinding[] {
         /^(around|approx|approximately|about|roughly|~)/i.test(m)
           ? `Budget approx. ${m.replace(/^(around|approx\.?|approximately|about|roughly|~)\s*/i, "")}`
           : `Budget: ${m}`,
+      "An amount is stated.",
+    ),
+    ...findRegex(
+      text,
+      BUDGET_WORD_RE,
+      "budget",
+      (m) => `Budget: ${m.replace(/^budget\s*(?:is|hai|of|:|=)?\s*/i, "")}`,
       "An amount is stated.",
     ),
     ...findDates(text, now),

@@ -155,3 +155,32 @@ describe("questions and checklist", () => {
     expect(list.some((e) => e.kind === "confirm" && e.text.includes("deadline"))).toBe(true);
   });
 });
+
+describe("fixes found by persona testing", () => {
+  const confirmed = async (text: string) =>
+    (await analyseRequest(text, { now: NOW })).items.filter((i) => i.label === "confirmed");
+  const unclearQuotes = async (text: string) =>
+    (await analyseRequest(text, { now: NOW })).items.filter((i) => i.label === "unclear").map((i) => i.quote?.toLowerCase());
+
+  it("treats festival deadlines as timing to clarify", async () => {
+    expect(await unclearQuotes("need it before diwali")).toContain("before diwali");
+  });
+  it("recognises photos from the client's Instagram", async () => {
+    const c = await confirmed("my insta has pics u can use");
+    expect(c.some((i) => i.category === "content")).toBe(true);
+  });
+  it("recognises Shopify stores and menu card designs as deliverables", async () => {
+    expect((await confirmed("We need a Shopify store")).map((i) => i.statement)).toContain("Online store (e-commerce site)");
+    const menu = await confirmed("ek logo aur menu card design chahiye");
+    expect(menu.map((i) => i.statement)).toContain("Menu card design");
+    expect(menu.some((i) => i.category === "features")).toBe(false);
+  });
+  it("reads a budget written without a currency symbol", async () => {
+    const c = await confirmed("Budget 8-10k hai.");
+    expect(c.find((i) => i.category === "budget")?.statement).toBe("Budget: 8-10k");
+  });
+  it("flags “fast” as vague", async () => {
+    expect(await unclearQuotes("Keep it fast.")).toContain("fast");
+  });
+});
+

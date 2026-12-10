@@ -6,6 +6,7 @@ import {
   type ChecklistEntry,
   type ClientQuestion,
 } from "./compose";
+import { maskContacts } from "./privacy";
 import type { AnalysisResult, CategoryId, ReviewItem } from "./types";
 
 /** Everything the user has done to one analysis. Saved in this browser only. */
@@ -109,7 +110,9 @@ const STORAGE_KEY = "briefready:v1";
 
 export function saveLocal(value: { session: Session | null; draft: string }): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
+    // Contact details are hidden before anything is written to this browser's storage.
+    const safe = { session: value.session, draft: maskContacts(value.draft).text };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(safe));
   } catch {
     // Storage can be full or blocked; the app still works without it.
   }

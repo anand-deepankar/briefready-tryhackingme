@@ -65,6 +65,14 @@ export const VAGUE_TERMS: VagueTerm[] = [
     "tight deadline",
     "jaldi se",
     "jaldi",
+    "need it fast",
+    "as fast as possible",
+    "(?:before|by|till|until|for) (?:diwali|holi|eid|christmas|new year|navratri|pongal|onam|durga puja|ganesh chaturthi|the festive season|festive season|summer|winter)",
+    "diwali|holi|eid|christmas|navratri|pongal|onam|festive season",
+    "(?:by |before )?(?:the )?end of (?:the |this |next )?(?:month|week|year|quarter)",
+    "month end",
+    "next month",
+    "this month",
   ].map((p) => ({ pattern: p, category: "deadline" as const, why: TIMING })),
   // Size and quantity
   ...[
@@ -81,6 +89,7 @@ export const VAGUE_TERMS: VagueTerm[] = [
   ].map((p) => ({ pattern: p, category: "size" as const, why: QUANTITY })),
   // Technical and performance
   ...[
+    "fast",
     "scalable",
     "secure",
     "fast[- ]loading",

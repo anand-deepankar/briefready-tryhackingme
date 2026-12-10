@@ -70,7 +70,7 @@ The 12 decisions: deliverable, size, features, content and assets, style, platfo
 | Layer | Choice |
 |---|---|
 | Framework | Next.js 16 (App Router) + React 19 + TypeScript |
-| Styling | Tailwind CSS 4 |
+| Styling | Tailwind CSS 4; Cormorant Garamond + Manrope (self-hosted via Fontsource) |
 | AI | Groq API: `openai/gpt-oss-120b` (structured outputs, strict mode), backup `openai/gpt-oss-20b` |
 | Validation | Zod (AI output is rejected unless it matches the schema) |
 | Dates | chrono-node |
@@ -85,8 +85,14 @@ The 12 decisions: deliverable, size, features, content and assets, style, platfo
 - **Groq** is used because its free tier needs no card and, per Groq, it does not train on API inputs or keep inference data by default.
 - **API key server-side only** (`GROQ_API_KEY` environment variable). It is never sent to the browser or committed.
 - **Prompt-injection resistant.** The request is wrapped as data, output must match a strict schema, and quote verification means injected text can’t create unquoted “facts”.
-- Input limit (8,000 characters) and per-IP rate limiting (20 analyses per 10 minutes).
+- Input limit (8,000 characters) and per-IP rate limiting (30 analyses per 10 minutes).
 - Output is rendered as text by React, which escapes it.
+
+## Testing
+
+- **21 unit tests** for the analysis engine (`npm test`).
+- **5 simulated persona walkthroughs** (phone, desktop, Hinglish, keyboard-only, privacy) run in a real browser: 32/40 checks passed in round 1, and **40/40 after fixes**. See [docs/testing](docs/testing/README.md). The personas are invented and scripted, not real users.
+- axe-core accessibility scan: no serious or critical issues.
 
 ## Run it locally
 

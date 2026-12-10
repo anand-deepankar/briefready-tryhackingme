@@ -2,9 +2,9 @@ import { analyseRequest, MAX_REQUEST_CHARS } from "@/lib/analyse";
 
 export const maxDuration = 60;
 
-// Best-effort abuse protection: 20 analyses per 10 minutes per IP address.
+// Best-effort abuse protection: 30 analyses per 10 minutes per IP address.
 const WINDOW_MS = 10 * 60 * 1000;
-const LIMIT = 20;
+const LIMIT = 30;
 const hits = new Map<string, number[]>();
 
 function rateLimited(ip: string): boolean {
