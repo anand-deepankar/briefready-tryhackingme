@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BriefReadyApp } from "@/components/BriefReadyApp";
 import { HistoryButton } from "@/components/HistoryModal";
+import { MessageWidget } from "@/components/MessageWidget";
 
 export default function Home() {
   return (
@@ -58,6 +59,7 @@ export default function Home() {
           </div>
         </div>
       </footer>
+      <MessageWidget />
       </div>
     </>
   );

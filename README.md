@@ -25,7 +25,8 @@ Everything is editable. You can change any label or wording, remove or add point
 
 5. **A rough project sketch** at the bottom: a wireframe of how the website, app or design might look, built **only from confirmed details**. Anything still open shows as a hatched “to be confirmed” block, and the sketch fills in as points are confirmed.
 6. **Live project progress**: the checklist doubles as checkpoints. As the owner ticks them, everyone following the project sees a progress bar move and a countdown to the expected delivery ("Sit tight: your website is coming in 2 days 5 hours"). Viewers’ pages refresh on their own every 15 seconds.
-7. **Previous requests**: a pop-up listing every request added to the shared history. Anyone can open them (read-only) and review new ones. **Only the owner**, signed in with a password, can change or delete saved requests.
+7. **Private messages**: a “Message us” button on every page. Clients leave their name, email or phone and a message (optionally about the request they’re viewing), and replies appear in the same chat. Only that client’s browser and the owner can see a conversation. Signed in, the owner gets an inbox with unread counts and tap-to-email, call or WhatsApp links. Optional direct WhatsApp and email buttons appear for clients if configured.
+8. **Previous requests**: a pop-up listing every request added to the shared history. Anyone can open them (read-only) and review new ones. **Only the owner**, signed in with a password, can change or delete saved requests.
 
 ## Completed features (Round 2)
 
@@ -47,6 +48,7 @@ Everything is editable. You can change any label or wording, remove or add point
 | Shared “Previous requests” history; viewers read-only, owner can edit (auto-saved) and delete | ✅ |
 | Owner sign-in: password, signed httpOnly cookie, login throttling; server enforces every permission | ✅ |
 | Live progress: checkpoints, progress bar, delivery countdown, auto-refresh for viewers | ✅ |
+| Private client-to-owner messages with live replies, unread badges and an owner inbox | ✅ |
 
 ## How it works
 
@@ -92,6 +94,7 @@ The 12 decisions: deliverable, size, features, content and assets, style, platfo
 - **Sharing is opt-out and visible.** A checkbox under the request box says the request will be added to the shared history, which anyone using the site can view. Untick it and nothing is kept on the server.
 - **Contact details are masked** (emails, phone numbers) before any text reaches the AI provider, the shared history or browser storage.
 - **Only the owner can change or delete** saved requests. The server checks a signed owner cookie on every change, so hiding buttons isn’t the only protection. Login attempts are throttled.
+- **Messages are private.** Each conversation is tied to a random secret key kept in the client’s browser; only a hash of it is stored. Only that browser and the signed-in owner can read it. Message posting is rate-limited and has a hidden spam trap.
 - **No accounts for visitors.** Nothing is logged except timings and errors.
 - **Groq** is used because its free tier needs no card and, per Groq, it does not train on API inputs or keep inference data by default.
 - **API key server-side only** (`GROQ_API_KEY` environment variable). It is never sent to the browser or committed.
@@ -102,6 +105,7 @@ The 12 decisions: deliverable, size, features, content and assets, style, platfo
 ## Testing
 
 - **23 unit tests** for the analysis engine and progress maths (`npm test`).
+- **16 messaging checks**: a client writes, the owner replies, and the client sees the reply live. Strangers can’t list, read or reply, and spam bots are filtered ([`docs/testing/messages.py`](docs/testing/messages.py)).
 - **13 live-progress checks**: a viewer’s page updates on its own when the owner ticks checkpoints or sets a date ([`docs/testing/live_progress.py`](docs/testing/live_progress.py)).
 - **28 permission checks** for the shared history (viewer vs owner, direct API attempts, cookie flags, login throttling) in [`docs/testing/history_permissions.py`](docs/testing/history_permissions.py).
 - **5 simulated persona walkthroughs** (phone, desktop, Hinglish, keyboard-only, privacy) run in a real browser: 32/40 checks passed in round 1, and **40/40 after fixes**. See [docs/testing](docs/testing/README.md). The personas are invented and scripted, not real users.
@@ -121,7 +125,7 @@ Without `GROQ_API_KEY` the app still works in rules-only mode.
 ## Deploy (Vercel)
 
 1. Import this repository in Vercel.
-2. Add the environment variables `GROQ_API_KEY` and `OWNER_PASSWORD`.
+2. Add the environment variables `GROQ_API_KEY` and `OWNER_PASSWORD`. Optionally add `OWNER_WHATSAPP` (with country code) and `OWNER_EMAIL` to show direct-contact buttons in the message panel.
 3. For a lasting shared history: Vercel → **Storage** → **Create** → **Upstash for Redis** (free) → connect it to this project. It adds `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
 4. Redeploy. Every push to `main` redeploys automatically.
 
@@ -143,6 +147,7 @@ src/lib/sketch.ts             rough project sketch model (confirmed details only
 src/lib/server/               shared history store, owner sign-in, validation
 src/app/api/requests/         history list, open, owner edit and delete
 src/app/api/owner/            owner sign-in and sign-out
+src/app/api/messages/         private client conversations and the owner inbox
 src/lib/engine.test.ts        unit tests
 ```
 

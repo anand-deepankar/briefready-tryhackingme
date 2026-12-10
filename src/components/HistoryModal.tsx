@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { HistorySummary, StorageMode } from "@/lib/history";
 import { timeLeft } from "@/lib/session";
+import { OWNER_EVENT } from "./MessageWidget";
 import { LabelBadge } from "./ui";
 
 export const OPEN_HISTORY_EVENT = "briefready:open-history";
@@ -60,6 +61,7 @@ export function HistoryModal({
       setData(json);
       setLoadedAt(Date.now());
       onOwnerChange(json.owner);
+      window.dispatchEvent(new CustomEvent(OWNER_EVENT, { detail: json.owner }));
       setError(null);
     } catch {
       setError("The history couldn’t be loaded. Check your connection and try again.");

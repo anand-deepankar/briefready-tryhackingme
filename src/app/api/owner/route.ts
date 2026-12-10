@@ -6,8 +6,11 @@ const tooManyAttempts = limiter(5, 15 * 60 * 1000);
 
 /** Is the person viewing the site signed in as the owner? */
 export async function GET() {
+  // Optional direct contact links, shown to clients in the message panel.
+  const whatsapp = (process.env.OWNER_WHATSAPP ?? "").replace(/\D/g, "") || null;
+  const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(process.env.OWNER_EMAIL ?? "") ? process.env.OWNER_EMAIL! : null;
   return Response.json(
-    { owner: await isOwner(), configured: ownerConfigured() },
+    { owner: await isOwner(), configured: ownerConfigured(), contact: { whatsapp, email } },
     { headers: { "Cache-Control": "no-store" } },
   );
 }
