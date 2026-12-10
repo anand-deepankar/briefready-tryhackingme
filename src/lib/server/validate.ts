@@ -1,5 +1,8 @@
 import "server-only";
+import { createHash } from "node:crypto";
+import { Redis } from "@upstash/redis";
 import { z } from "zod";
+import { createLimiter, memoryStore, type CounterStore, type Limiter } from "../ratelimit";
 import { CATEGORY_IDS } from "../types";
 
 const str = (max: number) => z.string().max(max);
@@ -42,15 +45,33 @@ export function clientIp(request: Request): string {
   return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
 }
 
-/** Small in-memory limiter, per server instance. */
-export function limiter(limit: number, windowMs: number) {
-  const hits = new Map<string, number[]>();
-  return (key: string): boolean => {
-    const now = Date.now();
-    const recent = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
-    recent.push(now);
-    hits.set(key, recent);
-    if (hits.size > 5000) hits.clear();
-    return recent.length > limit;
+/**
+ * Rate limits shared by every server instance through Redis, falling back to
+ * this instance's memory. Keys are hashed, so no IP addresses are stored.
+ */
+const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
+// Fail fast if Redis is unreachable: a slow limiter would slow every request, and the memory fallback still protects.
+const redis = url && token ? new Redis({ url, token, retry: { retries: 1, backoff: () => 100 } }) : null;
+
+const redisStore: CounterStore | null = redis && {
+  async incr(key, ttlMs) {
+    const [n] = await redis.pipeline().incr(key).pexpire(key, ttlMs).exec<[number, number]>();
+    return Number(n);
+  },
+  async get(key) {
+    return Number((await redis.get<number | string>(key)) ?? 0);
+  },
+};
+
+const g = globalThis as unknown as { __brRate?: CounterStore };
+const fallback = (g.__brRate ??= memoryStore());
+
+export function limiter(name: string, limit: number, windowMs: number): Limiter {
+  const inner = createLimiter({ primary: redisStore, fallback }, name, limit, windowMs);
+  const hashed = (key: string) => createHash("sha256").update(`${name}:${key}`).digest("hex").slice(0, 24);
+  return {
+    hit: (key) => inner.hit(hashed(key)),
+    blocked: (key) => inner.blocked(hashed(key)),
   };
 }

@@ -41,7 +41,7 @@ Everything is editable. You can change any label or wording, remove or add point
 | **Quote verification:** AI points whose quote isn’t in the request are dropped | ✅ |
 | **12-point decision coverage:** anything not mentioned becomes Missing | ✅ |
 | Rules-only fallback when the AI is unavailable, with a clear banner | ✅ |
-| Emails and phone numbers masked before analysis | ✅ |
+| Personal details masked before analysis (contacts, ID and bank numbers, passwords, labelled names and addresses) | ✅ |
 | Results saved in the browser only; works on mobile; keyboard and screen-reader friendly | ✅ |
 | 8 built-in example requests, including Hinglish, contradictory and prompt-injection cases | ✅ |
 | Rough project sketch (website, mobile app or design) from confirmed details only | ✅ |
@@ -91,23 +91,24 @@ The 12 decisions: deliverable, size, features, content and assets, style, platfo
 
 ## Privacy and security
 
-- **Sharing is opt-out and visible.** A checkbox under the request box says the request will be added to the shared history, which anyone using the site can view. Untick it and nothing is kept on the server.
-- **Contact details are masked** (emails, phone numbers) before any text reaches the AI provider, the shared history or browser storage.
-- **Only the owner can change or delete** saved requests. The server checks a signed owner cookie on every change, so hiding buttons isn’t the only protection. Login attempts are throttled.
+- **Sharing is opt-in.** A checkbox under the request box, unticked by default, adds the request to the shared history, which anyone using the site can view. The API also saves nothing unless asked to. Without the tick, nothing is kept on the server.
+- **Personal details are masked** before any text reaches the AI provider, the shared history or browser storage: emails, phone numbers, UPI IDs, GSTIN, PAN, Aadhaar, card and bank account numbers, IFSC codes, pasted passwords and API keys, and names or addresses the client labels (“My name is…”, “Address: …”, email sign-offs). Ordinary wording such as budgets, dates, page counts, business names and social handles is left alone; [`src/lib/engine.test.ts`](src/lib/engine.test.ts) checks both sides.
+- **Only the owner can change or delete** saved requests. The server checks a signed owner cookie on every change, so hiding buttons isn’t the only protection. Five wrong passwords from one address lock sign-in for 15 minutes.
 - **Messages are private.** Each conversation is tied to a random secret key kept in the client’s browser; only a hash of it is stored. Only that browser and the signed-in owner can read it. Message posting is rate-limited and has a hidden spam trap.
 - **No accounts for visitors.** Nothing is logged except timings and errors.
 - **Groq** is used because its free tier needs no card and, per Groq, it does not train on API inputs or keep inference data by default.
 - **API key server-side only** (`GROQ_API_KEY` environment variable). It is never sent to the browser or committed.
 - **Prompt-injection resistant.** The request is wrapped as data, output must match a strict schema, and quote verification means injected text can’t create unquoted “facts”.
-- Input limit (8,000 characters) and per-IP rate limiting (30 analyses per 10 minutes).
+- Input limit (8,000 characters) and rate limits per address: 30 analyses and 15 messages per 10 minutes. **The counts are shared by every server instance through Redis**, so they hold on Vercel’s many instances; keys are hashed, so no IP address is stored. If Redis is unreachable, each instance falls back to its own count.
 - Output is rendered as text by React, which escapes it.
 
 ## Testing
 
-- **23 unit tests** for the analysis engine and progress maths (`npm test`).
+- **57 unit tests** for the analysis engine, personal-detail masking (what is hidden and what must be left alone), rate limiting and progress maths (`npm test`).
 - **16 messaging checks**: a client writes, the owner replies, and the client sees the reply live. Strangers can’t list, read or reply, and spam bots are filtered ([`docs/testing/messages.py`](docs/testing/messages.py)).
 - **13 live-progress checks**: a viewer’s page updates on its own when the owner ticks checkpoints or sets a date ([`docs/testing/live_progress.py`](docs/testing/live_progress.py)).
-- **28 permission checks** for the shared history (viewer vs owner, direct API attempts, cookie flags, login throttling) in [`docs/testing/history_permissions.py`](docs/testing/history_permissions.py).
+- **31 permission checks** for the shared history (opt-in sharing, viewer vs owner, direct API attempts, cookie flags, login throttling) in [`docs/testing/history_permissions.py`](docs/testing/history_permissions.py).
+- **21 multi-server checks**: two servers sharing one Redis count sign-in failures, analyses and messages together; the shared history works across them with personal details hidden; and a server whose Redis is down keeps working and still limits sign-ins ([`docs/testing/shared_limits.py`](docs/testing/shared_limits.py), using a local stand-in for Upstash, [`docs/testing/mock_upstash.py`](docs/testing/mock_upstash.py)). The history, live-progress and messaging suites also pass against that stand-in.
 - **5 simulated persona walkthroughs** (phone, desktop, Hinglish, keyboard-only, privacy) run in a real browser: 32/40 checks passed in round 1, and **40/40 after fixes**. See [docs/testing](docs/testing/README.md). The personas are invented and scripted, not real users.
 - axe-core accessibility scan: no serious or critical issues.
 

@@ -22,7 +22,7 @@ with sync_playwright() as p:
     c = C.new_page(); c.on("pageerror", lambda e: errs.append(str(e)))
     c.goto(BASE); c.wait_for_timeout(400)
     c.fill("#request", "We need a landing page for our yoga studio with a contact form. Launch on 1 February 2027.")
-    c.click("text=Review this request"); c.wait_for_selector("#progress-h")
+    c.check("label:has-text('Add this request to the shared history') input"); c.click("text=Review this request"); c.wait_for_selector("#progress-h")
     c.click("button:has-text('Message us')"); c.wait_for_selector("#message-panel")
     check("Message panel opens and says it's private", c.locator("#message-panel >> text=only you and the owner").count() == 1)
     check("Direct WhatsApp and Email buttons show when configured",

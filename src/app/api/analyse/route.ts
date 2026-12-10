@@ -9,7 +9,7 @@ import { clientIp, limiter } from "@/lib/server/validate";
 export const maxDuration = 60;
 
 // Best-effort abuse protection: 30 analyses per 10 minutes per IP address.
-const rateLimited = limiter(30, 10 * 60 * 1000);
+const analyses = limiter("analyse", 30, 10 * 60 * 1000);
 
 /** Tells the page whether AI analysis is available, without revealing anything else. */
 export async function GET() {
@@ -18,11 +18,11 @@ export async function GET() {
 
 /**
  * Analyse one request.
- * - save (default true): add it to the shared history, with contact details already hidden.
+ * - save (default false, so sharing is always opt-in): add it to the shared history, with personal details already hidden.
  * - replaceId (owner only): re-analyse a saved request and replace it.
  */
 export async function POST(request: Request) {
-  if (rateLimited(clientIp(request))) {
+  if (await analyses.hit(clientIp(request))) {
     return Response.json({ error: "Too many reviews in a short time. Wait a few minutes and try again." }, { status: 429 });
   }
 
@@ -59,7 +59,7 @@ export async function POST(request: Request) {
         await saveEntry(buildEntry(replaceId, session, Date.now(), previous));
         entryId = replaceId;
       }
-    } else if (body.save !== false) {
+    } else if (body.save === true) {
       const id = randomUUID().replace(/-/g, "").slice(0, 16);
       await saveEntry(buildEntry(id, session, Date.now()));
       entryId = id;

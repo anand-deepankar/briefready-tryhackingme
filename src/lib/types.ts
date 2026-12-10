@@ -42,7 +42,7 @@ export interface ReviewItem {
 export type Mode = "ai" | "rules";
 
 export interface AnalysisResult {
-  /** The text that was analysed (contact details masked). Spans refer to this text. */
+  /** The text that was analysed (personal details masked). Spans refer to this text. */
   request: string;
   items: ReviewItem[];
   mode: Mode;
@@ -52,7 +52,7 @@ export interface AnalysisResult {
   stats: {
     /** AI items dropped because their quote was not found in the request. */
     droppedQuotes: number;
-    /** Emails and phone numbers hidden before analysis. */
+    /** Personal details hidden before analysis (contacts, ID and bank numbers, passwords, labelled names and addresses). */
     maskedContacts: number;
     ms: number;
   };

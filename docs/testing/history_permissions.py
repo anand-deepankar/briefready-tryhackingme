@@ -31,6 +31,10 @@ with sync_playwright() as p:
 
     # --- Visitor A submits two requests (one shared, one private)
     A = b.new_context(viewport={"width": 1366, "height": 900}); a = A.new_page(); a.on("pageerror", lambda e: errs.append(str(e)))
+    a.goto(BASE); a.wait_for_timeout(500)
+    check("Sharing is off until the visitor ticks the box", not a.locator("label:has-text('Add this request to the shared history') input").is_checked())
+    r = a.request.post(f"{BASE}/api/analyse", data={"text": "API caller with no save flag: need a logo for my cafe"})
+    check("The API doesn't save a request unless asked to", r.ok and r.json().get("entryId") is None, r.text()[:200])
     review(a, "Hi! We need a modern website for our bakery, quickly please. It should show our menu and let people order cakes online. My nephew will send the photos. Budget is around ₹40,000.")
     check("Visitor A's new review says it was saved to the shared history", a.locator("text=Saved to the shared history").count() == 1)
     check("Visitor A can still edit their own fresh review", a.locator("select[aria-label='Change label']").count() > 0)
@@ -115,6 +119,8 @@ with sync_playwright() as p:
     T = b.new_context(); t = T.new_page()
     codes = [t.request.post(f"{BASE}/api/owner", data={"password": "x"}).status for _ in range(6)]
     check("Repeated wrong passwords get blocked (429)", codes[-1] == 429, str(codes))
+    r = t.request.post(f"{BASE}/api/owner", data={"password": PW})
+    check("Once blocked, even the right password waits out the 15 minutes", r.status == 429, str(r.status))
 
     # --- Sketch for an app and a design request
     S = b.new_context(viewport={"width": 1366, "height": 900}); s = S.new_page()

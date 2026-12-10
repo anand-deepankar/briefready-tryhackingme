@@ -41,8 +41,8 @@ export default function Home() {
           <div className="reveal">
             <h2 className="mb-1.5 font-display text-xl font-semibold text-gold-200">Privacy</h2>
             <p>
-              No accounts and no database. Emails and phone numbers are hidden before analysis. Text is read by Groq and is not
-              stored by BriefReady. Your results stay in this browser.
+              No accounts. Contact details, ID and bank numbers, passwords, and names or addresses you label are hidden
+              before analysis. Text is read by Groq. BriefReady keeps a request only if you add it to the shared history.
             </p>
           </div>
           <div className="reveal">

@@ -164,7 +164,7 @@ export interface LocalState {
 
 export function saveLocal(value: LocalState): void {
   try {
-    // Contact details are hidden before anything is written to this browser's storage.
+    // Personal details are hidden before anything is written to this browser's storage.
     const safe = { ...value, draft: maskContacts(value.draft).text };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(safe));
   } catch {

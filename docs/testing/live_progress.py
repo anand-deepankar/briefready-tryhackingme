@@ -13,7 +13,7 @@ with sync_playwright() as p:
     A=b.new_context(viewport={"width":1366,"height":900}); a=A.new_page()
     a.goto(BASE); a.wait_for_timeout(400)
     a.fill("#request","Hi! We need a modern website for our bakery, quickly please. It should show our menu and let people order cakes online. My nephew will send the photos. Budget is around ₹40,000.")
-    a.click("text=Review this request"); a.wait_for_selector("#progress-h")
+    a.check("label:has-text('Add this request to the shared history') input"); a.click("text=Review this request"); a.wait_for_selector("#progress-h")
     check("Progress panel shows on a fresh review", a.locator("#progress-h").count()==1)
     check("Fresh review starts at 0%", a.locator("[role=progressbar]").get_attribute("aria-valuenow")=="0")
     # viewer opens it

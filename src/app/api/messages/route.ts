@@ -12,7 +12,7 @@ import { isOwner } from "@/lib/server/owner";
 import { getEntry, ID_PATTERN } from "@/lib/server/store";
 import { clientIp, limiter } from "@/lib/server/validate";
 
-const tooMany = limiter(15, 10 * 60 * 1000);
+const messages = limiter("messages", 15, 10 * 60 * 1000);
 const noStore = { "Cache-Control": "no-store" };
 
 const clean = (v: unknown, max: number) =>
@@ -50,7 +50,7 @@ export async function GET(request: Request) {
 
 /** A client starts a conversation or adds to their own. */
 export async function POST(request: Request) {
-  if (tooMany(clientIp(request))) {
+  if (await messages.hit(clientIp(request))) {
     return Response.json({ error: "Too many messages in a short time. Wait a few minutes and try again." }, { status: 429 });
   }
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;

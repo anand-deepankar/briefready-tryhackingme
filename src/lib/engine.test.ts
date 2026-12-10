@@ -42,6 +42,46 @@ describe("masking", () => {
     expect(out.text).toBe("Mail me at [email hidden] or call [phone hidden].");
     expect(out.count).toBe(2);
   });
+
+  it.each([
+    ["GSTIN 27AAPFU0939F1ZV for invoices", "GSTIN [GST number hidden] for invoices"],
+    ["PAN: ABCDE1234F", "PAN: [PAN hidden]"],
+    ["Aadhaar 1234 5678 9012", "Aadhaar [ID number hidden]"],
+    ["aadhaar no: 123456789012", "aadhaar no: [ID number hidden]"],
+    ["card 4111 1111 1111 1111 for the deposit", "card [card number hidden] for the deposit"],
+    ["A/c no. 123456789012, IFSC HDFC0001234", "A/c no. [account number hidden], IFSC [IFSC hidden]"],
+    ["pay the advance to sweetcrumbs@okaxis", "pay the advance to [UPI ID hidden]"],
+    ["hosting login is admin, password: Hunter@123", "hosting login is admin, password: [password hidden]"],
+    ["the cPanel password is bakery2024 ok", "the cPanel password is [password hidden] ok"],
+    ["Address: 12, M.G. Road, Indiranagar, Bengaluru 560038. We open at 9.", "Address: [address hidden]. We open at 9."],
+    ["our address is Shop 4, Sector 17. Please add a map.", "our address is [address hidden]. Please add a map."],
+    ["My name is Priya Sharma and I run a salon", "My name is [name hidden] and I run a salon"],
+    ["Hi, I'm Rohit from Glow Studio", "Hi, I’m [name hidden] from Glow Studio".replace("’", "'")],
+    ["Contact person: Ravi", "Contact person: [name hidden]"],
+    ["mera naam Rohit hai aur website chahiye", "mera naam [name hidden] hai aur website chahiye"],
+    ["Please share a quote.\n\nRegards,\nNeha Kapoor\n[email hidden]", "Please share a quote.\n\nRegards,\n[name hidden]\n[email hidden]"],
+    ["Let me know. Thanks, Arjun", "Let me know. Thanks, [name hidden]"],
+  ])("hides personal details: %s", (input, expected) => {
+    const out = maskContacts(input);
+    expect(out.text).toBe(expected);
+    expect(out.count).toBeGreaterThan(0);
+  });
+
+  it.each([
+    "Need a 3-page site. Budget 8-10k, maybe ₹40,000 or Rs 1,50,000 max.",
+    "Launch on 15 March 2027 or 2026-12-25, about 500 products, 10-12 pages, 1920x1080 banners.",
+    "Follow us @sweetcrumbs, site sweetcrumbs.in, we are GST registered. Order ID 123456.",
+    "Show our address and timings on the contact page, with a map.",
+    "Address: show it in the footer.",
+    "Token amount: 5000 paid. Login with OTP-based password reset.",
+    "Password is required for the admin area. Users need a password: strong ones only.",
+    "Business name: Sweet Crumbs. Shop name: Glow Studio.",
+    "I am Looking for a developer. I'm Excited to start. This is Urgent.",
+    "Add an account page for 10000 users, and an iPhone 15 layout.",
+    "Thanks for the quick reply, we like it. Best of luck with the launch.",
+  ])("leaves ordinary project wording alone: %s", (input) => {
+    expect(maskContacts(input)).toEqual({ text: input, count: 0 });
+  });
 });
 
 describe("rules-only analysis", () => {

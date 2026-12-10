@@ -45,7 +45,7 @@ export function BriefReadyApp() {
   const [fromHistory, setFromHistory] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [share, setShare] = useState(true);
+  const [share, setShare] = useState(false);
   const [storage, setStorage] = useState<StorageMode | null>(null);
   const [replaceId, setReplaceId] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
@@ -314,13 +314,14 @@ export function BriefReadyApp() {
                   />
                   <span>
                     Add this request to the shared history.{" "}
-                    <span className="text-ivory-100/55">Anyone using this site can view it (contact details hidden).</span>
+                    <span className="text-ivory-100/55">Anyone using this site can view it (personal details hidden).</span>
                   </span>
                 </label>
               )}
               <p className="mt-3 text-xs leading-relaxed text-ivory-100/55">
-                Emails and phone numbers are hidden before analysis. The text is read by Groq’s AI service. Only requests you
-                add to the shared history are kept, and only the owner can change or delete them.
+                Contact details, ID and bank numbers, passwords, and names or addresses you label are hidden before analysis.
+                The text is read by Groq’s AI service. Only requests you add to the shared history are kept, and only the owner
+                can change or delete them.
                 {aiConfigured === false && " AI isn’t configured on this server, so built-in rules will be used."}
               </p>
             </div>
@@ -472,7 +473,7 @@ export function BriefReadyApp() {
               Unclear
             </mark>{" "}
             Click a highlight to see its point.
-            {result.stats.maskedContacts > 0 && ` ${result.stats.maskedContacts} contact detail(s) hidden.`}
+            {result.stats.maskedContacts > 0 && ` ${result.stats.maskedContacts} personal detail(s) hidden.`}
             {result.stats.droppedQuotes > 0 &&
               ` ${result.stats.droppedQuotes} AI point(s) were removed because their quote wasn’t in the request.`}
           </p>
