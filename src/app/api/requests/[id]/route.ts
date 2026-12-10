@@ -1,0 +1,51 @@
+import { buildEntry } from "@/lib/history";
+import { isOwner } from "@/lib/server/owner";
+import { deleteEntry, getEntry, ID_PATTERN, saveEntry } from "@/lib/server/store";
+import { SessionEdits } from "@/lib/server/validate";
+
+type Ctx = { params: Promise<{ id: string }> };
+
+const notFound = () => Response.json({ error: "That request isn’t in the history any more." }, { status: 404 });
+const ownerOnly = () =>
+  Response.json({ error: "Only the owner can change saved requests. Sign in as the owner first." }, { status: 403 });
+
+export async function GET(_request: Request, { params }: Ctx) {
+  const { id } = await params;
+  if (!ID_PATTERN.test(id)) return notFound();
+  const entry = await getEntry(id);
+  if (!entry) return notFound();
+  return Response.json({ entry, owner: await isOwner() }, { headers: { "Cache-Control": "no-store" } });
+}
+
+/** Owner only: save changes to a saved request's review, brief, checklist or questions. */
+export async function PUT(request: Request, { params }: Ctx) {
+  if (!(await isOwner())) return ownerOnly();
+  const { id } = await params;
+  if (!ID_PATTERN.test(id)) return notFound();
+  const entry = await getEntry(id);
+  if (!entry) return notFound();
+  const raw = await request.text();
+  if (raw.length > 200_000) return Response.json({ error: "That change is too large to save." }, { status: 413 });
+  let body: unknown;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    return Response.json({ error: "Send the changes as JSON." }, { status: 400 });
+  }
+  const parsed = SessionEdits.safeParse(body);
+  if (!parsed.success) return Response.json({ error: "Those changes aren’t in the expected format." }, { status: 400 });
+  // The analysed request text is never replaced here; only the owner's edits are.
+  const session = { ...entry.session, ...parsed.data };
+  const next = buildEntry(id, session, Date.now(), entry);
+  await saveEntry(next);
+  return Response.json({ ok: true, updatedAt: next.updatedAt });
+}
+
+/** Owner only: remove a request from the history. */
+export async function DELETE(_request: Request, { params }: Ctx) {
+  if (!(await isOwner())) return ownerOnly();
+  const { id } = await params;
+  if (!ID_PATTERN.test(id)) return notFound();
+  const removed = await deleteEntry(id);
+  return removed ? Response.json({ ok: true }) : notFound();
+}

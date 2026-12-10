@@ -1,0 +1,45 @@
+import { cookies } from "next/headers";
+import { checkPassword, isOwner, makeToken, OWNER_COOKIE, ownerConfigured } from "@/lib/server/owner";
+import { clientIp, limiter } from "@/lib/server/validate";
+
+const tooManyAttempts = limiter(5, 15 * 60 * 1000);
+
+/** Is the person viewing the site signed in as the owner? */
+export async function GET() {
+  return Response.json(
+    { owner: await isOwner(), configured: ownerConfigured() },
+    { headers: { "Cache-Control": "no-store" } },
+  );
+}
+
+/** Owner sign-in. */
+export async function POST(request: Request) {
+  if (!ownerConfigured()) {
+    return Response.json({ error: "Owner sign-in isn’t set up on this server yet." }, { status: 503 });
+  }
+  if (tooManyAttempts(clientIp(request))) {
+    return Response.json({ error: "Too many attempts. Wait 15 minutes and try again." }, { status: 429 });
+  }
+  const body = (await request.json().catch(() => ({}))) as { password?: unknown };
+  const password = typeof body.password === "string" ? body.password : "";
+  if (!checkPassword(password)) {
+    return Response.json({ error: "That password isn’t right." }, { status: 401 });
+  }
+  const token = makeToken();
+  const store = await cookies();
+  store.set(OWNER_COOKIE, token.value, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+    path: "/",
+    maxAge: token.maxAge,
+  });
+  return Response.json({ owner: true });
+}
+
+/** Owner sign-out. */
+export async function DELETE() {
+  const store = await cookies();
+  store.delete(OWNER_COOKIE);
+  return Response.json({ owner: false });
+}

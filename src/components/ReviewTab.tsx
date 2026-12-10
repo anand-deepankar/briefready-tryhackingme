@@ -20,6 +20,7 @@ interface EditState {
 function ItemCard({
   item,
   selected,
+  readOnly,
   edit,
   setEdit,
   onSelect,
@@ -28,6 +29,7 @@ function ItemCard({
 }: {
   item: ReviewItem;
   selected: boolean;
+  readOnly: boolean;
   /** Editing state lives in the parent so it survives the card moving between groups. */
   edit: EditState | null;
   setEdit: (e: EditState | null) => void;
@@ -60,6 +62,7 @@ function ItemCard({
             <span className="rounded-full bg-gold-500/15 px-2 py-0.5 text-xs font-medium text-gold-200">Added by you</span>
           )}
         </div>
+        {!readOnly && (
         <div className="flex shrink-0 items-center gap-0.5">
           <select
             value={item.label}
@@ -83,6 +86,7 @@ function ItemCard({
             ✕
           </IconButton>
         </div>
+        )}
       </div>
       <div className="mt-2.5">
         {editing ? (
@@ -216,6 +220,7 @@ function AddItemForm({ onAdd }: { onAdd: (item: ReviewItem) => void }) {
 
 export function ReviewTab({
   items,
+  readOnly = false,
   selectedId,
   onSelect,
   onChangeItem,
@@ -228,6 +233,7 @@ export function ReviewTab({
   onChangeItem: (id: string, patch: Partial<ReviewItem>) => void;
   onRemoveItem: (id: string) => void;
   onAddItem: (item: ReviewItem) => void;
+  readOnly?: boolean;
 }) {
   const [edit, setEdit] = useState<EditState | null>(null);
   return (
@@ -250,6 +256,7 @@ export function ReviewTab({
                     key={it.id}
                     item={it}
                     selected={it.id === selectedId}
+                    readOnly={readOnly}
                     edit={edit}
                     setEdit={setEdit}
                     onSelect={() => onSelect(it.id)}
@@ -264,7 +271,7 @@ export function ReviewTab({
           </section>
         );
       })}
-      <AddItemForm onAdd={onAddItem} />
+      {!readOnly && <AddItemForm onAdd={onAddItem} />}
     </div>
   );
 }

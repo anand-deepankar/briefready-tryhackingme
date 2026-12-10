@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { HistoryEntry, StorageMode } from "@/lib/history";
 import { MAX_REQUEST_CHARS } from "@/lib/limits";
 import { SAMPLES } from "@/lib/samples";
 import {
@@ -16,6 +17,8 @@ import {
 import type { AnalysisResult, ReviewItem } from "@/lib/types";
 import { newId } from "@/lib/verify";
 import { Dossier } from "./Dossier";
+import { HistoryModal, OPEN_HISTORY_EVENT } from "./HistoryModal";
+import { ProjectSketch } from "./ProjectSketch";
 import { OriginalText } from "./OriginalText";
 import { BriefTab, ChecklistTab, QuestionsTab } from "./OutputTabs";
 import { ReviewTab } from "./ReviewTab";
@@ -33,6 +36,17 @@ export function BriefReadyApp() {
   const [aiConfigured, setAiConfigured] = useState<boolean | null>(null);
   const [status, setStatus] = useState("");
   const [restored, setRestored] = useState(false);
+  // Shared history
+  const [entryId, setEntryId] = useState<string | null>(null);
+  const [readOnly, setReadOnly] = useState(false);
+  const [fromHistory, setFromHistory] = useState(false);
+  const [isOwner, setIsOwner] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [share, setShare] = useState(true);
+  const [storage, setStorage] = useState<StorageMode | null>(null);
+  const [replaceId, setReplaceId] = useState<string | null>(null);
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const dirty = useRef(false);
 
   // Restore the last session from this browser (after hydration, so server and client HTML match).
   useEffect(() => {
@@ -43,21 +57,52 @@ export function BriefReadyApp() {
       if (saved) {
         setDraft(saved.draft ?? "");
         setSession(saved.session ?? null);
+        setEntryId(saved.entryId ?? null);
+        setReadOnly(Boolean(saved.readOnly));
+        setFromHistory(Boolean(saved.fromHistory));
       }
       setRestored(true);
     });
+    fetch("/api/owner", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d: { owner?: boolean }) => !cancelled && setIsOwner(Boolean(d.owner)))
+      .catch(() => undefined);
+    const openHistory = () => setHistoryOpen(true);
+    window.addEventListener(OPEN_HISTORY_EVENT, openHistory);
     fetch("/api/analyse")
       .then((r) => r.json())
       .then((d: { aiConfigured?: boolean }) => !cancelled && setAiConfigured(Boolean(d.aiConfigured)))
       .catch(() => undefined);
     return () => {
       cancelled = true;
+      window.removeEventListener(OPEN_HISTORY_EVENT, openHistory);
     };
   }, []);
 
   useEffect(() => {
-    if (restored) saveLocal({ session, draft });
-  }, [session, draft, restored]);
+    if (restored) saveLocal({ session, draft, entryId, readOnly, fromHistory });
+  }, [session, draft, restored, entryId, readOnly, fromHistory]);
+
+  // The owner's edits to a saved request are written back to the shared history.
+  useEffect(() => {
+    if (!session || !entryId || !isOwner || readOnly || !dirty.current) return;
+    const t = setTimeout(async () => {
+      dirty.current = false;
+      setSaveState("saving");
+      try {
+        const { items, briefEdits, checklist, questions } = session;
+        const res = await fetch(`/api/requests/${entryId}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ items, briefEdits, checklist, questions }),
+        });
+        setSaveState(res.ok ? "saved" : "error");
+      } catch {
+        setSaveState("error");
+      }
+    }, 700);
+    return () => clearTimeout(t);
+  }, [session, entryId, isOwner, readOnly]);
 
   const announce = useCallback((msg: string) => {
     setStatus(msg);
@@ -76,11 +121,23 @@ export function BriefReadyApp() {
       const res = await fetch("/api/analyse", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text }),
+        body: JSON.stringify({ text, save: share, replaceId: isOwner && replaceId ? replaceId : undefined }),
       });
-      const data = (await res.json()) as AnalysisResult & { error?: string };
-      if (!res.ok || data.error) throw new Error(data.error || `The review failed (HTTP ${res.status}). Try again.`);
-      setSession(newSession(data));
+      const data = (await res.json()) as {
+        result?: AnalysisResult;
+        entryId?: string | null;
+        storage?: StorageMode;
+        error?: string;
+      };
+      if (!res.ok || data.error || !data.result)
+        throw new Error(data.error || `The review failed (HTTP ${res.status}). Try again.`);
+      setSession(newSession(data.result));
+      setEntryId(data.entryId ?? null);
+      setStorage(data.storage ?? null);
+      setReadOnly(false);
+      setFromHistory(Boolean(isOwner && replaceId));
+      setReplaceId(null);
+      setSaveState("idle");
       setSelectedId(null);
       setTab("review");
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -92,8 +149,49 @@ export function BriefReadyApp() {
   }
 
   const update = useCallback((fn: (s: Session) => Session) => {
+    dirty.current = true;
     setSession((s) => (s ? fn(s) : s));
   }, []);
+
+  async function openEntry(id: string) {
+    try {
+      const res = await fetch(`/api/requests/${id}`, { cache: "no-store" });
+      const data = (await res.json()) as { entry?: HistoryEntry; owner?: boolean; error?: string };
+      if (!res.ok || !data.entry) throw new Error(data.error || "That request couldn’t be opened.");
+      dirty.current = false;
+      setSession(data.entry.session);
+      setEntryId(id);
+      setIsOwner(Boolean(data.owner));
+      setReadOnly(!data.owner);
+      setFromHistory(true);
+      setSaveState("idle");
+      setSelectedId(null);
+      setTab("review");
+      setHistoryOpen(false);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (e) {
+      announce(e instanceof Error ? e.message : "That request couldn’t be opened.");
+    }
+  }
+
+  const onOwnerChange = useCallback(
+    (owner: boolean) => {
+      setIsOwner(owner);
+      // A request opened from the history is editable only while signed in as the owner.
+      if (entryId && fromHistory) setReadOnly(!owner);
+    },
+    [entryId, fromHistory],
+  );
+
+  const history = (
+    <HistoryModal
+      open={historyOpen}
+      onClose={() => setHistoryOpen(false)}
+      onOpen={openEntry}
+      currentId={entryId}
+      onOwnerChange={onOwnerChange}
+    />
+  );
 
   const brief = useMemo(() => (session ? deriveBrief(session) : []), [session]);
   const checklist = useMemo(() => (session ? deriveChecklist(session) : []), [session]);
@@ -110,6 +208,7 @@ export function BriefReadyApp() {
   if (!session) {
     return (
       <div className="mx-auto max-w-6xl px-4 pb-14 pt-8 sm:pt-14">
+        {history}
         <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
           <div>
             <h1 className="font-display text-[44px] font-semibold leading-[1.02] text-ivory-50 sm:text-6xl">
@@ -122,7 +221,7 @@ export function BriefReadyApp() {
 
             <div className="glass mt-7 rounded-2xl p-4 sm:p-5">
               <label htmlFor="request" className="mb-2 block text-sm font-semibold text-gold-200">
-                The client’s request
+                {replaceId ? "Update the saved request" : "The client’s request"}
               </label>
               <textarea
                 id="request"
@@ -161,7 +260,7 @@ export function BriefReadyApp() {
                   {loading && (
                     <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#2a1606]/30 border-t-[#2a1606]" aria-hidden="true" />
                   )}
-                  {loading ? "Reading the request…" : "Review this request"}
+                  {loading ? "Reading the request…" : replaceId ? "Update this request" : "Review this request"}
                 </button>
               </div>
               {error && (
@@ -169,9 +268,23 @@ export function BriefReadyApp() {
                   {error}
                 </p>
               )}
-              <p className="mt-4 text-xs leading-relaxed text-ivory-100/55">
-                Emails and phone numbers are hidden before analysis. The text is read by Groq’s AI service and is not stored
-                by BriefReady. Your results stay in this browser.
+              {!replaceId && (
+                <label className="mt-4 flex cursor-pointer items-start gap-2.5 text-sm text-ivory-100/85">
+                  <input
+                    type="checkbox"
+                    checked={share}
+                    onChange={(e) => setShare(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-[#c9a04e]"
+                  />
+                  <span>
+                    Add this request to the shared history.{" "}
+                    <span className="text-ivory-100/55">Anyone using this site can view it (contact details hidden).</span>
+                  </span>
+                </label>
+              )}
+              <p className="mt-3 text-xs leading-relaxed text-ivory-100/55">
+                Emails and phone numbers are hidden before analysis. The text is read by Groq’s AI service. Only requests you
+                add to the shared history are kept, and only the owner can change or delete them.
                 {aiConfigured === false && " AI isn’t configured on this server, so built-in rules will be used."}
               </p>
             </div>
@@ -214,8 +327,21 @@ export function BriefReadyApp() {
     { id: "questions", label: "Questions", count: Math.min(questions.length, 7) },
   ];
 
+  const historyNote = readOnly
+    ? "You’re viewing a saved request. Only the owner can change it, but you can copy anything or review a new request."
+    : entryId && isOwner
+      ? `Owner: your changes save to the shared history automatically.${
+          saveState === "saving" ? " Saving…" : saveState === "saved" ? " Saved." : saveState === "error" ? " The last change didn’t save; try again." : ""
+        }`
+      : entryId
+        ? `Saved to the shared history as reviewed${
+            storage === "temporary" ? " (temporary storage until the owner connects a database)" : ""
+          }. Changes you make here stay in this browser; only the owner can change the saved copy.`
+        : "Not saved to the shared history. Your results stay in this browser.";
+
   return (
     <div className="mx-auto max-w-7xl px-4 pb-14 pt-5">
+      {history}
       <div className="glass mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="rounded-full border border-gold-300/40 bg-gold-500/15 px-3 py-1 font-semibold text-gold-200">
@@ -235,21 +361,28 @@ export function BriefReadyApp() {
           </span>
         </div>
         <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setDraft(result.request);
-              setSession(null);
-            }}
-            className="btn-glass text-sm"
-          >
-            Edit request
-          </button>
+          {!readOnly && (!fromHistory || isOwner) && (
+            <button
+              type="button"
+              onClick={() => {
+                setDraft(result.request);
+                setReplaceId(isOwner && entryId ? entryId : null);
+                setSession(null);
+              }}
+              className="btn-glass text-sm"
+            >
+              Edit request
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
               setSession(null);
               setDraft("");
+              setEntryId(null);
+              setReadOnly(false);
+              setFromHistory(false);
+              setReplaceId(null);
               clearLocal();
             }}
             className="btn-gold text-sm"
@@ -258,6 +391,15 @@ export function BriefReadyApp() {
           </button>
         </div>
       </div>
+
+      <p
+        role="status"
+        className={`mb-5 rounded-xl border px-4 py-2.5 text-sm ${
+          readOnly ? "border-gold-300/40 bg-gold-500/15 text-gold-200" : "border-gold-300/15 bg-white/5 text-ivory-100/75"
+        }`}
+      >
+        {historyNote}
+      </p>
 
       {result.notice && (
         <p role="status" className="mb-5 rounded-xl border border-[#d58a2c]/45 bg-[#b86b12]/20 px-4 py-2.5 text-sm text-[#fde3b8]">
@@ -315,6 +457,7 @@ export function BriefReadyApp() {
             {tab === "review" && (
               <ReviewTab
                 items={items}
+                readOnly={readOnly}
                 selectedId={selectedId}
                 onSelect={setSelectedId}
                 onChangeItem={(id, patch) =>
@@ -327,6 +470,7 @@ export function BriefReadyApp() {
             {tab === "brief" && (
               <BriefTab
                 rows={brief}
+                readOnly={readOnly}
                 request={result.request}
                 announce={announce}
                 onEdit={(c, v) => update((s) => ({ ...s, briefEdits: { ...s.briefEdits, [c]: v } }))}
@@ -342,6 +486,7 @@ export function BriefReadyApp() {
             {tab === "checklist" && (
               <ChecklistTab
                 rows={checklist}
+                readOnly={readOnly}
                 announce={announce}
                 onToggle={(id, done) =>
                   update((s) => ({ ...s, checklist: { ...s.checklist, done: { ...s.checklist.done, [id]: done } } }))
@@ -360,6 +505,7 @@ export function BriefReadyApp() {
             {tab === "questions" && (
               <QuestionsTab
                 rows={questions}
+                readOnly={readOnly}
                 announce={announce}
                 onEdit={(id, text) =>
                   update((s) => ({ ...s, questions: { ...s.questions, edits: { ...s.questions.edits, [id]: text } } }))
@@ -388,6 +534,8 @@ export function BriefReadyApp() {
           </div>
         </section>
       </div>
+
+      <ProjectSketch items={items} request={result.request} />
 
       <p aria-live="polite" className="sr-only">
         {status}

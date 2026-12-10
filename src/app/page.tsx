@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BriefReadyApp } from "@/components/BriefReadyApp";
+import { HistoryButton } from "@/components/HistoryModal";
 
 export default function Home() {
   return (
@@ -9,7 +10,10 @@ export default function Home() {
           <Link href="/" className="focus-gold gold-text rounded font-display text-[30px] font-bold leading-none tracking-tight">
             BriefReady
           </Link>
-          <span className="hidden text-sm text-ivory-100/60 sm:block">Every fact quoted. Every gap asked. Nothing assumed.</span>
+          <div className="flex items-center gap-4">
+            <span className="hidden text-sm text-ivory-100/60 md:block">Every fact quoted. Every gap asked. Nothing assumed.</span>
+            <HistoryButton />
+          </div>
         </div>
       </header>
 

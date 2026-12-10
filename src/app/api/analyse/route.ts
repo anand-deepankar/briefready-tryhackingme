@@ -1,42 +1,38 @@
+import { randomUUID } from "node:crypto";
 import { analyseRequest, MAX_REQUEST_CHARS } from "@/lib/analyse";
+import { buildEntry } from "@/lib/history";
+import { newSession } from "@/lib/session";
+import { isOwner } from "@/lib/server/owner";
+import { getEntry, ID_PATTERN, saveEntry, storageMode } from "@/lib/server/store";
+import { clientIp, limiter } from "@/lib/server/validate";
 
 export const maxDuration = 60;
 
 // Best-effort abuse protection: 30 analyses per 10 minutes per IP address.
-const WINDOW_MS = 10 * 60 * 1000;
-const LIMIT = 30;
-const hits = new Map<string, number[]>();
-
-function rateLimited(ip: string): boolean {
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
-  recent.push(now);
-  hits.set(ip, recent);
-  if (hits.size > 5000) hits.clear();
-  return recent.length > LIMIT;
-}
+const rateLimited = limiter(30, 10 * 60 * 1000);
 
 /** Tells the page whether AI analysis is available, without revealing anything else. */
 export async function GET() {
-  return Response.json({ aiConfigured: Boolean(process.env.GROQ_API_KEY) });
+  return Response.json({ aiConfigured: Boolean(process.env.GROQ_API_KEY) }, { headers: { "Cache-Control": "no-store" } });
 }
 
+/**
+ * Analyse one request.
+ * - save (default true): add it to the shared history, with contact details already hidden.
+ * - replaceId (owner only): re-analyse a saved request and replace it.
+ */
 export async function POST(request: Request) {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  if (rateLimited(ip)) {
-    return Response.json(
-      { error: "Too many requests. Please wait a few minutes and try again." },
-      { status: 429 },
-    );
+  if (rateLimited(clientIp(request))) {
+    return Response.json({ error: "Too many reviews in a short time. Wait a few minutes and try again." }, { status: 429 });
   }
 
-  let body: unknown;
+  let body: { text?: unknown; save?: unknown; replaceId?: unknown };
   try {
     body = await request.json();
   } catch {
     return Response.json({ error: "Send JSON with a “text” field." }, { status: 400 });
   }
-  const text = typeof (body as { text?: unknown })?.text === "string" ? (body as { text: string }).text : "";
+  const text = typeof body.text === "string" ? body.text : "";
   if (!text.trim()) {
     return Response.json({ error: "Paste a project request first." }, { status: 400 });
   }
@@ -47,7 +43,31 @@ export async function POST(request: Request) {
     );
   }
 
-  // The request text is processed in memory only. It is never stored or logged.
+  const replaceId = typeof body.replaceId === "string" ? body.replaceId : null;
+  if (replaceId && (!ID_PATTERN.test(replaceId) || !(await isOwner()))) {
+    return Response.json({ error: "Only the owner can change a saved request." }, { status: 403 });
+  }
+
   const result = await analyseRequest(text, { apiKey: process.env.GROQ_API_KEY });
-  return Response.json(result, { headers: { "Cache-Control": "no-store" } });
+  const session = newSession(result);
+
+  let entryId: string | null = null;
+  try {
+    if (replaceId) {
+      const previous = await getEntry(replaceId);
+      if (previous) {
+        await saveEntry(buildEntry(replaceId, session, Date.now(), previous));
+        entryId = replaceId;
+      }
+    } else if (body.save !== false) {
+      const id = randomUUID().replace(/-/g, "").slice(0, 16);
+      await saveEntry(buildEntry(id, session, Date.now()));
+      entryId = id;
+    }
+  } catch {
+    // If the history store is down, the review still works; it just isn't saved.
+    entryId = null;
+  }
+
+  return Response.json({ result, entryId, storage: storageMode }, { headers: { "Cache-Control": "no-store" } });
 }

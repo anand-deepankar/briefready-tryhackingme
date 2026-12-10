@@ -127,15 +127,18 @@ export function AutoTextarea({
   ariaLabel,
   tone = "dark",
   className = "",
+  readOnly = false,
 }: {
   value: string;
   onChange: (v: string) => void;
   ariaLabel: string;
   tone?: Tone;
   className?: string;
+  readOnly?: boolean;
 }) {
-  const toneCls =
-    tone === "dark"
+  const toneCls = readOnly
+    ? "cursor-default"
+    : tone === "dark"
       ? "hover:border-gold-300/25 focus:border-gold-300/70 focus:bg-black/20 focus:ring-gold-300/20"
       : "hover:border-gold-600/30 focus:border-gold-600 focus:bg-white focus:ring-gold-400/30";
   const colour = /\btext-(\[|ink|ivory|gold)/.test(className) ? "" : tone === "dark" ? "text-ivory-100" : "text-ink";
@@ -143,6 +146,7 @@ export function AutoTextarea({
     <textarea
       value={value}
       aria-label={ariaLabel}
+      readOnly={readOnly}
       rows={1}
       onChange={(e) => onChange(e.target.value)}
       ref={(el) => {

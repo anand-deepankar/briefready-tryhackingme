@@ -23,6 +23,9 @@ Paste one request and get, in seconds:
 
 Everything is editable. You can change any label or wording, remove or add points, edit any brief line, tick checklist items, and reorder or add questions. Your edits are marked, and every section has copy buttons.
 
+5. **A rough project sketch** at the bottom: a wireframe of how the website, app or design might look, built **only from confirmed details**. Anything still open shows as a hatched “to be confirmed” block, and the sketch fills in as points are confirmed.
+6. **Previous requests**: a pop-up listing every request added to the shared history. Anyone can open them (read-only) and review new ones. **Only the owner**, signed in with a password, can change or delete saved requests.
+
 ## Completed features (Round 2)
 
 | Capability from the problem statement | Status |
@@ -39,6 +42,9 @@ Everything is editable. You can change any label or wording, remove or add point
 | Emails and phone numbers masked before analysis | ✅ |
 | Results saved in the browser only; works on mobile; keyboard and screen-reader friendly | ✅ |
 | 8 built-in example requests, including Hinglish, contradictory and prompt-injection cases | ✅ |
+| Rough project sketch (website, mobile app or design) from confirmed details only | ✅ |
+| Shared “Previous requests” history; viewers read-only, owner can edit (auto-saved) and delete | ✅ |
+| Owner sign-in: password, signed httpOnly cookie, login throttling; server enforces every permission | ✅ |
 
 ## How it works
 
@@ -76,12 +82,15 @@ The 12 decisions: deliverable, size, features, content and assets, style, platfo
 | Dates | chrono-node |
 | Tests | Vitest (engine unit tests) + Playwright browser checks during development |
 | Hosting | Vercel |
-| Storage | None on the server; `localStorage` in the user’s browser only |
+| Storage | Shared history in Upstash Redis (via Vercel Storage); falls back to temporary server memory. Working copy in the user’s browser |
+| Auth | Owner password → HMAC-signed, httpOnly, SameSite=Strict cookie |
 
 ## Privacy and security
 
-- **No accounts, no database.** Requests are processed in memory and never stored or logged by BriefReady.
-- **Contact details are masked** (emails, phone numbers) before any text reaches the AI provider.
+- **Sharing is opt-out and visible.** A checkbox under the request box says the request will be added to the shared history, which anyone using the site can view. Untick it and nothing is kept on the server.
+- **Contact details are masked** (emails, phone numbers) before any text reaches the AI provider, the shared history or browser storage.
+- **Only the owner can change or delete** saved requests. The server checks a signed owner cookie on every change, so hiding buttons isn’t the only protection. Login attempts are throttled.
+- **No accounts for visitors.** Nothing is logged except timings and errors.
 - **Groq** is used because its free tier needs no card and, per Groq, it does not train on API inputs or keep inference data by default.
 - **API key server-side only** (`GROQ_API_KEY` environment variable). It is never sent to the browser or committed.
 - **Prompt-injection resistant.** The request is wrapped as data, output must match a strict schema, and quote verification means injected text can’t create unquoted “facts”.
@@ -91,6 +100,7 @@ The 12 decisions: deliverable, size, features, content and assets, style, platfo
 ## Testing
 
 - **21 unit tests** for the analysis engine (`npm test`).
+- **28 permission checks** for the shared history (viewer vs owner, direct API attempts, cookie flags, login throttling) in [`docs/testing/history_permissions.py`](docs/testing/history_permissions.py).
 - **5 simulated persona walkthroughs** (phone, desktop, Hinglish, keyboard-only, privacy) run in a real browser: 32/40 checks passed in round 1, and **40/40 after fixes**. See [docs/testing](docs/testing/README.md). The personas are invented and scripted, not real users.
 - axe-core accessibility scan: no serious or critical issues.
 
@@ -108,8 +118,11 @@ Without `GROQ_API_KEY` the app still works in rules-only mode.
 ## Deploy (Vercel)
 
 1. Import this repository in Vercel.
-2. Add the environment variable `GROQ_API_KEY`.
-3. Deploy. Every push to `main` redeploys automatically.
+2. Add the environment variables `GROQ_API_KEY` and `OWNER_PASSWORD`.
+3. For a lasting shared history: Vercel → **Storage** → **Create** → **Upstash for Redis** (free) → connect it to this project. It adds `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
+4. Redeploy. Every push to `main` redeploys automatically.
+
+Without step 3 the history still works, but it lives in server memory and can be cleared.
 
 ## Project structure
 
@@ -123,6 +136,10 @@ src/lib/rules.ts              keyword, budget, date and masking rules
 src/lib/llm.ts                Groq call, prompt and JSON schema
 src/lib/verify.ts             quote verification, merging, coverage
 src/lib/compose.ts            brief, checklist, questions and copy formats
+src/lib/sketch.ts             rough project sketch model (confirmed details only)
+src/lib/server/               shared history store, owner sign-in, validation
+src/app/api/requests/         history list, open, owner edit and delete
+src/app/api/owner/            owner sign-in and sign-out
 src/lib/engine.test.ts        unit tests
 ```
 
@@ -134,6 +151,8 @@ src/lib/engine.test.ts        unit tests
 | shadcn/ui components | Hand-built Tailwind components | Fewer dependencies and faster to build; accessibility kept (labels, keyboard, contrast) |
 | Three improvements built in Round 2 | Quote verification, decision coverage and ranked questions are part of the core | They are how the core avoids assumptions, so they couldn’t wait |
 | Contact masking as a “could” | Built and on by default | Cheap to build, big privacy gain |
+| No database | Optional shared request history (owner-controlled) | So a team can keep and revisit client requests; sharing is clearly labelled and can be turned off per request |
+| — | Rough project sketch from confirmed details | Helps the freelancer and the client picture the project without inventing details |
 
 ## Planned for Round 3
 

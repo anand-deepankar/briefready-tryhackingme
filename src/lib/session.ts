@@ -108,21 +108,31 @@ export function deriveQuestions(s: Session): QuestionRow[] {
 
 const STORAGE_KEY = "briefready:v1";
 
-export function saveLocal(value: { session: Session | null; draft: string }): void {
+export interface LocalState {
+  session: Session | null;
+  draft: string;
+  /** The shared-history entry this session belongs to, if any. */
+  entryId?: string | null;
+  readOnly?: boolean;
+  /** True when the session was opened from the shared history (not reviewed here). */
+  fromHistory?: boolean;
+}
+
+export function saveLocal(value: LocalState): void {
   try {
     // Contact details are hidden before anything is written to this browser's storage.
-    const safe = { session: value.session, draft: maskContacts(value.draft).text };
+    const safe = { ...value, draft: maskContacts(value.draft).text };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(safe));
   } catch {
     // Storage can be full or blocked; the app still works without it.
   }
 }
 
-export function loadLocal(): { session: Session | null; draft: string } | null {
+export function loadLocal(): LocalState | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as { session: Session | null; draft: string };
+    const parsed = JSON.parse(raw) as LocalState;
     if (parsed.session && !Array.isArray(parsed.session.items)) return null;
     return parsed;
   } catch {

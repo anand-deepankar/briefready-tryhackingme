@@ -15,12 +15,14 @@ const STATUS = {
 
 export function BriefTab({
   rows,
+  readOnly = false,
   request,
   onEdit,
   onReset,
   announce,
 }: {
   rows: BriefRow[];
+  readOnly?: boolean;
   request: string;
   onEdit: (category: BriefRow["category"], value: string) => void;
   onReset: (category: BriefRow["category"]) => void;
@@ -31,7 +33,7 @@ export function BriefTab({
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-ivory-100/75">
-          {confirmedCount} of {rows.length} decisions confirmed. Click any line to edit it.
+          {confirmedCount} of {rows.length} decisions confirmed.{readOnly ? "" : " Click any line to edit it."}
         </p>
         <div className="flex flex-wrap gap-2">
           <CopyButton variant="gold" label="Copy brief" getText={() => briefAsText(rows, request)} onCopied={announce} />
@@ -57,12 +59,13 @@ export function BriefTab({
               <dd>
                 <AutoTextarea
                   tone="light"
+                  readOnly={readOnly}
                   value={r.value}
                   ariaLabel={`${r.label} in the brief`}
                   onChange={(v) => onEdit(r.category, v)}
                   className={r.value.startsWith("To be confirmed") ? "text-[#87192b]" : "text-ink"}
                 />
-                {r.edited && (
+                {r.edited && !readOnly && (
                   <button
                     type="button"
                     onClick={() => onReset(r.category)}
@@ -88,6 +91,7 @@ export function BriefTab({
 
 export function ChecklistTab({
   rows,
+  readOnly = false,
   onToggle,
   onEdit,
   onRemove,
@@ -95,6 +99,7 @@ export function ChecklistTab({
   announce,
 }: {
   rows: ChecklistRow[];
+  readOnly?: boolean;
   onToggle: (id: string, done: boolean) => void;
   onEdit: (id: string, text: string) => void;
   onRemove: (id: string) => void;
@@ -110,7 +115,9 @@ export function ChecklistTab({
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-ivory-100/75">Tick items off as you go. Click any line to edit it.</p>
+        <p className="text-sm text-ivory-100/75">
+          {readOnly ? "What to deliver, and what to confirm first." : "Tick items off as you go. Click any line to edit it."}
+        </p>
         <CopyButton variant="gold" label="Copy checklist" getText={() => checklistAsText(rows)} onCopied={announce} />
       </div>
       <div className="space-y-5">
@@ -128,19 +135,23 @@ export function ChecklistTab({
                       <input
                         type="checkbox"
                         checked={r.done}
+                        disabled={readOnly}
                         onChange={(e) => onToggle(r.id, e.target.checked)}
                         aria-label={`Done: ${r.text}`}
                         className="mt-2 h-4 w-4 shrink-0 accent-[#c9a04e]"
                       />
                       <AutoTextarea
+                        readOnly={readOnly}
                         value={r.text}
                         ariaLabel="Checklist item"
                         onChange={(v) => onEdit(r.id, v)}
                         className={r.done ? "text-ivory-100/40 line-through" : ""}
                       />
-                      <IconButton label="Remove item" onClick={() => onRemove(r.id)}>
-                        ✕
-                      </IconButton>
+                      {!readOnly && (
+                        <IconButton label="Remove item" onClick={() => onRemove(r.id)}>
+                          ✕
+                        </IconButton>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -152,6 +163,7 @@ export function ChecklistTab({
         })}
       </div>
       <form
+        hidden={readOnly}
         className="mt-5 flex flex-wrap gap-2"
         onSubmit={(e) => {
           e.preventDefault();
@@ -186,6 +198,7 @@ export function ChecklistTab({
 
 export function QuestionsTab({
   rows,
+  readOnly = false,
   onEdit,
   onRemove,
   onMove,
@@ -193,6 +206,7 @@ export function QuestionsTab({
   announce,
 }: {
   rows: QuestionRow[];
+  readOnly?: boolean;
   onEdit: (id: string, text: string) => void;
   onRemove: (id: string) => void;
   onMove: (id: string, dir: -1 | 1) => void;
@@ -226,7 +240,7 @@ export function QuestionsTab({
                 {i + 1}
               </span>
               <div className="min-w-0 flex-1">
-                <AutoTextarea value={q.text} ariaLabel={`Question ${i + 1}`} onChange={(v) => onEdit(q.id, v)} className="text-[15px]" />
+                <AutoTextarea readOnly={readOnly} value={q.text} ariaLabel={`Question ${i + 1}`} onChange={(v) => onEdit(q.id, v)} className="text-[15px]" />
                 <p className="px-2 text-xs text-ivory-100/50">
                   {q.category ? DECISION_BY_ID[q.category].label : "Your question"}
                   {q.kind === "unclear" && ", clarifies vague wording"}
@@ -234,6 +248,7 @@ export function QuestionsTab({
                   {q.edited && ", edited"}
                 </p>
               </div>
+              {!readOnly && (
               <div className="flex shrink-0 flex-col sm:flex-row">
                 <IconButton label="Move up" onClick={() => onMove(q.id, -1)} disabled={i === 0}>
                   ↑
@@ -245,6 +260,7 @@ export function QuestionsTab({
                   ✕
                 </IconButton>
               </div>
+              )}
             </li>
           ))}
         </ol>
@@ -260,6 +276,7 @@ export function QuestionsTab({
         </button>
       )}
       <form
+        hidden={readOnly}
         className="mt-5 flex gap-2"
         onSubmit={(e) => {
           e.preventDefault();
