@@ -4,7 +4,14 @@ import { HistoryButton } from "@/components/HistoryModal";
 
 export default function Home() {
   return (
-    <div className="relative z-[1] flex min-h-screen flex-col">
+    <>
+      <div className="ambient" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+        <span />
+      </div>
+      <div className="relative z-[2] flex min-h-screen flex-col">
       <header className="border-b border-gold-300/15 bg-mahogany-950/40 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
           <Link href="/" className="focus-gold gold-text rounded font-display text-[30px] font-bold leading-none tracking-tight">
@@ -23,21 +30,21 @@ export default function Home() {
 
       <footer className="border-t border-gold-300/15 bg-mahogany-950/50 backdrop-blur-md">
         <div className="mx-auto grid max-w-7xl gap-6 px-4 py-8 text-sm leading-relaxed text-ivory-100/65 sm:grid-cols-3">
-          <div>
+          <div className="reveal">
             <h2 className="mb-1.5 font-display text-xl font-semibold text-gold-200">How it works</h2>
             <p>
               Built-in rules and an AI model read the request. Code then checks that every quoted phrase really appears in it,
               and looks for 12 key project decisions. Anything not stated is marked Missing, never guessed.
             </p>
           </div>
-          <div>
+          <div className="reveal">
             <h2 className="mb-1.5 font-display text-xl font-semibold text-gold-200">Privacy</h2>
             <p>
               No accounts and no database. Emails and phone numbers are hidden before analysis. Text is read by Groq and is not
               stored by BriefReady. Your results stay in this browser.
             </p>
           </div>
-          <div>
+          <div className="reveal">
             <h2 className="mb-1.5 font-display text-xl font-semibold text-gold-200">About</h2>
             <p>
               Built by team Byte by Byte for the TryHackingMe Hackathon. AI analysis uses openai/gpt-oss-120b on Groq.{" "}
@@ -51,6 +58,7 @@ export default function Home() {
           </div>
         </div>
       </footer>
-    </div>
+      </div>
+    </>
   );
 }

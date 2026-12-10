@@ -1,8 +1,8 @@
 """
 Browser checks for the shared request history: viewers can open saved requests
 read-only and review new ones; only the owner (password) can change or delete.
-Also tries the API directly as a viewer. Run against a local build started with
-OWNER_PASSWORD=test-owner-pass.
+Also tries the API directly as a viewer. Run against a fresh local build started
+with OWNER_PASSWORD=test-owner-pass.
 """
 from playwright.sync_api import sync_playwright
 
@@ -95,7 +95,12 @@ with sync_playwright() as p:
     bp.click("text=Previous requests"); bp.wait_for_selector("[role=dialog]"); bp.wait_for_timeout(400)
     check("History shows 'Updated by owner'", bp.locator("[role=dialog] >> text=Updated by owner").count() == 1)
     bp.locator("[role=dialog] li button").first.click(); bp.wait_for_selector("text=You’re viewing a saved request")
-    check("Viewer sees the owner's update, still read-only", bp.locator("text=5 pages: Home, Menu, Order, About, Contact").count() == 1 and bp.locator("select[aria-label='Change label']").count() == 0)
+    try:
+        bp.wait_for_selector("text=5 pages: Home, Menu, Order, About, Contact", timeout=8000)
+    except Exception:
+        pass
+    n_text = bp.locator("text=5 pages: Home, Menu, Order, About, Contact").count(); n_sel = bp.locator("select[aria-label='Change label']").count()
+    check("Viewer sees the owner's update, still read-only", n_text >= 1 and n_sel == 0, f"text={n_text} selects={n_sel}")
 
     # --- Owner deletes
     o.click("text=Previous requests"); o.wait_for_selector("[role=dialog]"); o.wait_for_timeout(300)

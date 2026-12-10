@@ -247,15 +247,15 @@ export function BriefReadyApp() {
         {history}
         <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
           <div>
-            <h1 className="font-display text-[44px] font-semibold leading-[1.02] text-ivory-50 sm:text-6xl">
+            <h1 className="reveal font-display text-[44px] font-semibold leading-[1.02] text-ivory-50 sm:text-6xl">
               Know what the client actually asked for.
             </h1>
-            <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-ivory-100/75">
+            <p className="reveal mt-4 max-w-xl text-[17px] leading-relaxed text-ivory-100/75">
               Paste the request. BriefReady quotes every fact, flags every vague word and lists what’s missing, so you can
               ask before you quote. It never fills a gap with a guess.
             </p>
 
-            <div className="glass mt-7 rounded-2xl p-4 sm:p-5">
+            <div className="glass reveal-lg mt-7 rounded-2xl p-4 sm:p-5">
               <label htmlFor="request" className="mb-2 block text-sm font-semibold text-gold-200">
                 {replaceId ? "Update the saved request" : "The client’s request"}
               </label>
@@ -326,7 +326,7 @@ export function BriefReadyApp() {
             </div>
           </div>
 
-          <div className="hidden lg:block">
+          <div className="reveal-lg hidden lg:block">
             <Dossier />
           </div>
         </div>
@@ -337,7 +337,7 @@ export function BriefReadyApp() {
             { label: "unclear" as const, text: "Mentioned but vague, like “modern” or “ASAP”. Each becomes a question." },
             { label: "missing" as const, text: "One of 12 key decisions not mentioned at all, like budget or deadline." },
           ].map((c) => (
-            <div key={c.label} className="glass-soft rounded-2xl p-4">
+            <div key={c.label} className="glass reveal rounded-2xl p-4">
               <LabelBadge label={c.label} />
               <p className="mt-2.5 text-sm leading-relaxed text-ivory-100/75">{c.text}</p>
             </div>
@@ -378,7 +378,7 @@ export function BriefReadyApp() {
   return (
     <div className="mx-auto max-w-7xl px-4 pb-14 pt-5">
       {history}
-      <div className="glass mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
+      <div className="glass reveal mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="rounded-full border border-gold-300/40 bg-gold-500/15 px-3 py-1 font-semibold text-gold-200">
             Draft: review before sending
@@ -430,7 +430,7 @@ export function BriefReadyApp() {
 
       <p
         role="status"
-        className={`mb-5 rounded-xl border px-4 py-2.5 text-sm ${
+        className={`reveal mb-5 rounded-xl border px-4 py-2.5 text-sm ${
           readOnly ? "border-gold-300/40 bg-gold-500/15 text-gold-200" : "border-gold-300/15 bg-white/5 text-ivory-100/75"
         }`}
       >

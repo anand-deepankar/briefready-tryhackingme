@@ -281,7 +281,7 @@ function DesignSketch({ m }: { m: SketchModel }) {
 export function ProjectSketch({ items, request }: { items: ReviewItem[]; request: string }) {
   const model = useMemo(() => buildSketch(items, request), [items, request]);
   return (
-    <section aria-labelledby="sketch-h" className="glass mt-6 rounded-2xl p-4 sm:p-6">
+    <section aria-labelledby="sketch-h" className="glass reveal-lg mt-6 rounded-2xl p-4 sm:p-6">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
         <div>
           <h2 id="sketch-h" className="font-display text-3xl font-semibold text-ivory-50">

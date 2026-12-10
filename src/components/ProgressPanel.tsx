@@ -64,7 +64,7 @@ export function ProgressPanel({
           : `Your ${noun} is in progress. The delivery date hasn’t been set yet.`;
 
   return (
-    <section aria-labelledby="progress-h" className="glass mb-5 rounded-2xl p-4 sm:p-5">
+    <section aria-labelledby="progress-h" className="glass reveal-lg mb-5 rounded-2xl p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="progress-h" className="font-display text-2xl font-semibold text-ivory-50">

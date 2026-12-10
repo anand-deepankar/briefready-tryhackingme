@@ -52,7 +52,7 @@ body::before {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: 0;
+  z-index: 1;
   opacity: 0.07;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 0.85  0 0 0 0 0.6  0 0 0 0.9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
 }
@@ -76,19 +76,32 @@ body::before {
   /* Smoked glass with a gold-leaf edge: the workspace. */
   .glass {
     position: relative;
-    background: linear-gradient(160deg, rgb(255 236 214 / 0.1), rgb(255 236 214 / 0.035));
-    border: 1px solid rgb(232 201 122 / 0.22);
+    /* Light streak across the top-left (a reflection), over a warm frosted tint. */
+    background:
+      linear-gradient(115deg, rgb(255 255 255 / 0.14) 0%, rgb(255 255 255 / 0.04) 24%, transparent 46%),
+      linear-gradient(160deg, rgb(255 236 214 / 0.13), rgb(255 236 214 / 0.04) 55%, rgb(255 236 214 / 0.07));
+    border: 1px solid rgb(255 236 214 / 0.16);
+    border-top-color: rgb(255 245 228 / 0.36);
+    border-left-color: rgb(255 245 228 / 0.24);
     box-shadow:
-      inset 0 1px 0 rgb(255 245 228 / 0.14),
-      inset 0 -1px 0 rgb(0 0 0 / 0.25),
-      0 24px 60px -20px rgb(0 0 0 / 0.6);
-    backdrop-filter: blur(18px) saturate(140%);
-    -webkit-backdrop-filter: blur(18px) saturate(140%);
+      inset 0 1px 1px rgb(255 255 255 / 0.22),
+      inset 0 0 0 1px rgb(232 201 122 / 0.07),
+      inset 0 -18px 36px -28px rgb(0 0 0 / 0.55),
+      0 30px 60px -24px rgb(0 0 0 / 0.65);
+    backdrop-filter: blur(24px) saturate(175%) brightness(1.06);
+    -webkit-backdrop-filter: blur(24px) saturate(175%) brightness(1.06);
   }
   .glass-soft {
-    background: rgb(255 236 214 / 0.055);
-    border: 1px solid rgb(232 201 122 / 0.14);
-    box-shadow: inset 0 1px 0 rgb(255 245 228 / 0.08);
+    background:
+      linear-gradient(115deg, rgb(255 255 255 / 0.09) 0%, transparent 38%),
+      rgb(255 236 214 / 0.06);
+    border: 1px solid rgb(255 236 214 / 0.12);
+    border-top-color: rgb(255 245 228 / 0.26);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.12),
+      0 10px 24px -16px rgb(0 0 0 / 0.6);
+    backdrop-filter: blur(10px) saturate(150%);
+    -webkit-backdrop-filter: blur(10px) saturate(150%);
   }
 
   /* Ivory paper: the documents (the client's request and the brief). */
@@ -213,6 +226,124 @@ body::before {
   .btn-ink:focus-visible {
     outline: 2px solid var(--color-gold-300);
     outline-offset: 2px;
+  }
+}
+
+/* Soft coloured light behind everything, so the glass has something to blur. */
+.ambient {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ambient span {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(90px);
+  opacity: 0.55;
+  will-change: transform;
+  animation: drift 46s ease-in-out infinite alternate;
+}
+.ambient span:nth-child(1) {
+  width: 46vmax;
+  height: 46vmax;
+  left: -12vmax;
+  top: -14vmax;
+  background: radial-gradient(circle, #a3283a, transparent 68%);
+}
+.ambient span:nth-child(2) {
+  width: 40vmax;
+  height: 40vmax;
+  right: -10vmax;
+  top: 8vh;
+  background: radial-gradient(circle, #c9a04e, transparent 66%);
+  opacity: 0.42;
+  animation-duration: 58s;
+  animation-delay: -12s;
+}
+.ambient span:nth-child(3) {
+  width: 52vmax;
+  height: 52vmax;
+  left: 18vw;
+  bottom: -30vmax;
+  background: radial-gradient(circle, #7a2e22, transparent 66%);
+  animation-duration: 64s;
+  animation-delay: -30s;
+}
+.ambient span:nth-child(4) {
+  width: 26vmax;
+  height: 26vmax;
+  right: 12vw;
+  bottom: 6vh;
+  background: radial-gradient(circle, #d58a2c, transparent 66%);
+  opacity: 0.32;
+  animation-duration: 52s;
+  animation-delay: -20s;
+}
+/* Phones: keep the glows still and lighter so scrolling stays smooth. */
+@media (max-width: 640px) {
+  .ambient span {
+    filter: blur(60px);
+    animation: none;
+  }
+}
+@keyframes drift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(6vw, 4vh, 0) scale(1.08);
+  }
+  100% {
+    transform: translate3d(-4vw, -3vh, 0) scale(0.96);
+  }
+}
+
+/*
+ * Fade with scrolling: blocks fade and rise in as they enter the screen and fade
+ * out as they leave at the top, in both directions. Browsers without scroll-driven
+ * animations simply show everything.
+ */
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation:
+      reveal-in linear both,
+      reveal-out linear forwards;
+    animation-timeline: view(), view();
+    animation-range:
+      entry 0% entry 70%,
+      exit 30% exit 100%;
+  }
+  /* Large sections: a shorter fade at the edges, so they're never half-faded while being read. */
+  .reveal-lg {
+    animation:
+      reveal-in linear both,
+      reveal-out linear forwards;
+    animation-timeline: view(), view();
+    animation-range:
+      entry 0% entry 22%,
+      exit 78% exit 100%;
+  }
+}
+@keyframes reveal-in {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes reveal-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-18px) scale(0.98);
   }
 }
 

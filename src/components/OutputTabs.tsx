@@ -48,7 +48,7 @@ export function BriefTab({
         </header>
         <dl className="divide-y divide-gold-600/15">
           {rows.map((r) => (
-            <div key={r.category} className="grid gap-1 py-2 sm:grid-cols-[180px_1fr] sm:gap-4">
+            <div key={r.category} className="reveal grid gap-1 py-2 sm:grid-cols-[180px_1fr] sm:gap-4">
               <dt className="flex items-start gap-2 pt-1.5 text-sm font-semibold text-ink-soft">
                 <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${STATUS[r.status].dot}`} aria-hidden="true" />
                 <span>
@@ -131,7 +131,7 @@ export function ChecklistTab({
               {list.length ? (
                 <ul className="glass-soft divide-y divide-gold-300/10 rounded-xl">
                   {list.map((r) => (
-                    <li key={r.id} className="flex items-start gap-2 px-3 py-1.5">
+                    <li key={r.id} className="reveal flex items-start gap-2 px-3 py-1.5">
                       <input
                         type="checkbox"
                         checked={r.done}
@@ -235,7 +235,7 @@ export function QuestionsTab({
       ) : (
         <ol className="space-y-2.5">
           {shown.map((q, i) => (
-            <li key={q.id} className="glass-soft flex items-start gap-2 rounded-xl px-2 py-2">
+            <li key={q.id} className="glass-soft reveal flex items-start gap-2 rounded-xl px-2 py-2">
               <span className="w-8 shrink-0 pt-0.5 text-right font-display text-2xl font-semibold leading-none text-gold-300">
                 {i + 1}
               </span>

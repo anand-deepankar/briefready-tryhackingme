@@ -50,7 +50,7 @@ function ItemCard({
   return (
     <li
       ref={ref}
-      className={`glass-soft rounded-xl p-3.5 transition-[box-shadow,transform] duration-150 hover:-translate-y-px ${
+      className={`glass-soft reveal rounded-xl p-3.5 transition-[box-shadow] duration-150 ${
         selected ? "shadow-[0_0_0_2px_rgb(232_201_122/0.75),0_12px_30px_-12px_rgb(0_0_0/0.7)]" : ""
       }`}
     >
@@ -154,7 +154,7 @@ function MissingTile({
 }) {
   const editing = edit?.id === item.id;
   return (
-    <li className="glass relative flex flex-col overflow-hidden rounded-xl p-3 transition-transform duration-150 hover:-translate-y-0.5">
+    <li className="glass reveal relative flex flex-col overflow-hidden rounded-xl p-3">
       <span
         aria-hidden="true"
         className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#c94b5d]/80 via-[#e08a96]/60 to-transparent"
@@ -332,7 +332,7 @@ export function ReviewTab({
         const list = items.filter((i) => i.label === g.label);
         return (
           <section key={g.label} aria-labelledby={`grp-${g.label}`}>
-            <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <div className="reveal mb-2.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
               <h3 id={`grp-${g.label}`} className="flex items-center gap-2">
                 <LabelBadge label={g.label} />
                 <span className="font-display text-xl font-semibold text-ivory-50">{list.length}</span>
