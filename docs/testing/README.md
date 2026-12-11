@@ -4,7 +4,8 @@ Every suite below passes on the submitted code. Each browser suite needs a fresh
 
 | Suite | Checks | Run it |
 |---|---|---|
-| Unit tests: rules, vague terms, dates, budgets, masking, quote verification, coverage, composing, rate limits, titles, progress | 62 | `npm test` |
+| Unit tests: rules, vague terms, dates, budgets, masking, quote verification, coverage, composing, rate limits, titles, evaluation scoring, progress | 72 | `npm test` |
+| Labelled evaluation: 12 requests, 144 labels, rules-only or a deployed site ([eval/README.md](../../eval/README.md)) | 144 labels | `npm run eval` |
 | Persona walkthroughs (below) | 40 | `python3 docs/testing/personas.py http://localhost:3100 <path to axe.min.js> <output folder>` |
 | History permissions: opt-in sharing, viewer vs owner, direct API calls, cookie flags, sign-in lock | 31 | `python3 docs/testing/history_permissions.py` |
 | Live progress: a viewer's page updates on its own | 13 | `python3 docs/testing/live_progress.py` |

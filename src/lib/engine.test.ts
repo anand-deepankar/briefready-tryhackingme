@@ -247,3 +247,24 @@ describe("progress and countdown", () => {
   });
 });
 
+describe("vague terms found by the labelled evaluation", () => {
+  it.each([
+    ["Something fun and colourful.", "fun"],
+    ["We need it by Friday.", "by Friday"],
+    ["Budget is flexible but we don't want to spend much.", "Budget is flexible"],
+    ["Budget is flexible but we don't want to spend much.", "don't want to spend much"],
+    ["agle hafte tak chahiye", "agle hafte"],
+  ])("flags %s", (text, term) => {
+    expect(findVagueTerms(text).map((h) => h.term.toLowerCase())).toContain(term.toLowerCase());
+  });
+
+  it.each(["Funding comes later.", "A fully flexible layout grid is not needed.", "Friday specials menu page"])(
+    "leaves %s alone where it isn't vague",
+    (text) => {
+      const hits = findVagueTerms(text).map((h) => h.term.toLowerCase());
+      expect(hits).not.toContain("fun");
+      expect(hits).not.toContain("by friday");
+      expect(hits.some((h) => h.includes("flexible"))).toBe(false);
+    },
+  );
+});

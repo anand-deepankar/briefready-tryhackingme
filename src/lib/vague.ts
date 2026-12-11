@@ -46,6 +46,10 @@ export const VAGUE_TERMS: VagueTerm[] = [
     "achha",
     "acha",
     "badhiya",
+    "fun",
+    "funky",
+    "quirky",
+    "vibrant",
   ].map((p) => ({ pattern: p, category: "style" as const, why: STYLE })),
   // Timing
   ...[
@@ -73,6 +77,11 @@ export const VAGUE_TERMS: VagueTerm[] = [
     "month end",
     "next month",
     "this month",
+    // A weekday without a date: which Friday?
+    "(?:by|before|on|till|until|this|next|coming) (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|weekend)",
+    "next week",
+    "this week",
+    "agle hafte",
   ].map((p) => ({ pattern: p, category: "deadline" as const, why: TIMING })),
   // Size and quantity
   ...[
@@ -115,6 +124,12 @@ export const VAGUE_TERMS: VagueTerm[] = [
     "tight budget",
     "budget (?:is )?(?:thoda )?tight",
     "sasta",
+    // "flexible" only when it's about money, not a "flexible layout"
+    "(?:budget|price|pricing|cost|payment)s? (?:is |are )?(?:quite |very )?flexible",
+    "flexible (?:budget|pricing|price|on (?:the )?(?:budget|price|cost))",
+    "open budget",
+    "(?:don['’]t|do not) want to spend (?:too )?much",
+    "within (?:our|my) budget",
   ].map((p) => ({ pattern: p, category: "budget" as const, why: MONEY })),
 ];
 

@@ -104,7 +104,8 @@ The 12 decisions: deliverable, size, features, content and assets, style, platfo
 
 ## Testing
 
-- **62 unit tests** for the analysis engine, personal-detail masking (what is hidden and what must be left alone), rate limiting, history titles and progress maths (`npm test`).
+- **72 unit tests** for the analysis engine, vague terms, personal-detail masking (what is hidden and what must be left alone), rate limiting, history titles, evaluation scoring and progress maths (`npm test`).
+- **Labelled evaluation** of 12 requests (144 hand labels) in both modes: in live AI mode, 0 quotes not in the request, 87.3% of missing decisions caught and 100% of vague phrases caught, against Round 1 targets of 0, 85% and 90%. Method, weak spots and caveats are in [`eval/README.md`](eval/README.md) (`npm run eval`).
 - **16 messaging checks**: a client writes, the owner replies, and the client sees the reply live. Strangers can’t list, read or reply, and spam bots are filtered ([`docs/testing/messages.py`](docs/testing/messages.py)).
 - **13 live-progress checks**: a viewer’s page updates on its own when the owner ticks checkpoints or sets a date ([`docs/testing/live_progress.py`](docs/testing/live_progress.py)).
 - **31 permission checks** for the shared history (opt-in sharing, viewer vs owner, direct API attempts, cookie flags, login throttling) in [`docs/testing/history_permissions.py`](docs/testing/history_permissions.py).

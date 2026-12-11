@@ -1,11 +1,11 @@
 {
-  "ranAt": "2026-12-11T16:08:25.732Z",
+  "ranAt": "2026-12-11T16:09:12.369Z",
   "mode": "rules",
   "model": null,
   "scores": {
     "requests": 12,
     "decisions": 144,
-    "accuracy": 86.1,
+    "accuracy": 87.5,
     "confusion": {
       "C": {
         "C": 44,
@@ -14,8 +14,8 @@
       },
       "U": {
         "C": 0,
-        "U": 9,
-        "M": 3
+        "U": 11,
+        "M": 1
       },
       "M": {
         "C": 0,
@@ -24,17 +24,13 @@
       }
     },
     "missingRecall": 100,
-    "missingPrecision": 79.8,
-    "unclearRecall": 75,
+    "missingPrecision": 81.6,
+    "unclearRecall": 91.7,
     "confirmedPrecision": 100,
     "confirmedButMissing": 0,
     "confirmedButUnclear": 0,
-    "vagueRecall": 76.9,
-    "vagueMissed": [
-      "tea-logo: “fun”",
-      "contradictory-ca-firm: “by Friday”",
-      "contradictory-ca-firm: “flexible”"
-    ],
+    "vagueRecall": 100,
+    "vagueMissed": [],
     "quotesNotInText": 0,
     "perRequest": [
       {
@@ -98,16 +94,11 @@
       },
       {
         "id": "tea-logo",
-        "correct": 10,
+        "correct": 11,
         "wrong": [
           {
             "decision": "size",
             "expected": "C",
-            "got": "M"
-          },
-          {
-            "decision": "style",
-            "expected": "U",
             "got": "M"
           }
         ]
@@ -146,15 +137,10 @@
       },
       {
         "id": "contradictory-ca-firm",
-        "correct": 10,
+        "correct": 11,
         "wrong": [
           {
             "decision": "size",
-            "expected": "U",
-            "got": "M"
-          },
-          {
-            "decision": "budget",
             "expected": "U",
             "got": "M"
           }
@@ -610,6 +596,11 @@
           "quote": "₹8,000"
         },
         {
+          "category": "style",
+          "label": "unclear",
+          "quote": "fun"
+        },
+        {
           "category": "size",
           "label": "missing",
           "quote": null
@@ -621,11 +612,6 @@
         },
         {
           "category": "content",
-          "label": "missing",
-          "quote": null
-        },
-        {
-          "category": "style",
           "label": "missing",
           "quote": null
         },
@@ -825,7 +811,22 @@
         {
           "category": "deadline",
           "label": "unclear",
+          "quote": "by Friday"
+        },
+        {
+          "category": "deadline",
+          "label": "unclear",
           "quote": "Friday"
+        },
+        {
+          "category": "budget",
+          "label": "unclear",
+          "quote": "Budget is flexible"
+        },
+        {
+          "category": "budget",
+          "label": "unclear",
+          "quote": "don't want to spend much"
         },
         {
           "category": "size",
@@ -839,11 +840,6 @@
         },
         {
           "category": "platforms",
-          "label": "missing",
-          "quote": null
-        },
-        {
-          "category": "budget",
           "label": "missing",
           "quote": null
         },

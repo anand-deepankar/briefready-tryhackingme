@@ -31,7 +31,7 @@ A decision's result is Confirmed if any point for it is confirmed, otherwise Unc
 
 ## Results (11 December 2026)
 
-| Measure | Round 1 target | Rules-only | Live AI mode |
+| Measure | Round 1 target | Rules-only (before the fixes below) | Live AI mode |
 |---|---|---|---|
 | Quotes not found in the request | 0 | 0 | **0** |
 | Missing decisions caught (recall) | ≥ 85% | 100% | **87.3%** |
@@ -42,6 +42,8 @@ A decision's result is Confirmed if any point for it is confirmed, otherwise Unc
 | Never-mentioned decisions marked Confirmed | — | 0 | 2 |
 | Vague decisions marked Confirmed | — | 0 | 1 |
 | Seconds per request | < 15 s | under 0.1 | 0.75–3.2 |
+
+**After fixing what it found.** The rules missed "fun", "by Friday" and "flexible", so we added those and a few close relatives (weekday deadlines, "agle hafte", money-only uses of "flexible", "don't want to spend much"), each with unit tests. Rules-only mode now catches 100% of the vague phrases and gets 87.5% of labels right. These terms came from this same set, so that figure is optimistic. In AI mode, the vague-word check should now also turn "by Friday" into Unclear even when the model confirms it, but that hasn't been re-measured live yet.
 
 **Reading it.** Rules-only mode never claims too much (nothing it confirms is wrong) but misses things, so it marks too many decisions Missing. AI mode reads far more and catches every vague phrase. Its mistakes:
 
