@@ -1,4 +1,21 @@
-# Persona walkthrough tests
+# Testing
+
+Every suite below passes on the submitted code. Each browser suite needs a fresh production build (`npm run build`) started with `OWNER_PASSWORD=test-owner-pass PORT=3100 npm start`, and a fresh server per suite, because sign-in limits and history carry over between runs.
+
+| Suite | Checks | Run it |
+|---|---|---|
+| Unit tests: rules, vague terms, dates, budgets, masking, quote verification, coverage, composing, rate limits, titles, progress | 62 | `npm test` |
+| Persona walkthroughs (below) | 40 | `python3 docs/testing/personas.py http://localhost:3100 <path to axe.min.js> <output folder>` |
+| History permissions: opt-in sharing, viewer vs owner, direct API calls, cookie flags, sign-in lock | 31 | `python3 docs/testing/history_permissions.py` |
+| Live progress: a viewer's page updates on its own | 13 | `python3 docs/testing/live_progress.py` |
+| Private messages: client and owner, strangers locked out, spam trap | 16 | `python3 docs/testing/messages.py` (start the server with `OWNER_WHATSAPP` and `OWNER_EMAIL` set) |
+| Multi-server: shared rate limits, shared history across instances, Redis down | 21 | See the header of [`shared_limits.py`](shared_limits.py) |
+
+[`mock_upstash.py`](mock_upstash.py) is a small local stand-in for Upstash Redis's REST API. Point the app at it with `KV_REST_API_URL=http://127.0.0.1:3400 KV_REST_API_TOKEN=test-token` to run any suite in shared-storage mode; the history, live-progress and messaging suites pass that way too.
+
+The browser suites drive Google Chrome through Playwright (Python). The AI path is tested against a mock Groq server, and was checked once on the live site (see the main README).
+
+## Persona walkthroughs
 
 > **What this is, honestly:** five **simulated** personas, each a scripted walkthrough run in a real browser (Chrome, driven by Playwright). The people and their requests are **invented**. They model realistic situations so every journey can be checked end to end, on phone and desktop. **They are not real users.** Usability testing with real freelancers is still planned for Round 3, and its results will be reported separately.
 
