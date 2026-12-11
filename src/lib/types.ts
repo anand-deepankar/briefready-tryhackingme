@@ -55,5 +55,7 @@ export interface AnalysisResult {
     /** Personal details hidden before analysis (contacts, ID and bank numbers, passwords, labelled names and addresses). */
     maskedContacts: number;
     ms: number;
+    /** True when this is a stored AI result for a built-in example, reused instead of calling the AI again. */
+    cached?: boolean;
   };
 }

@@ -99,6 +99,7 @@ The 12 decisions: deliverable, size, features, content and assets, style, platfo
 - **Groq** is used because its free tier needs no card and, per Groq, it does not train on API inputs or keep inference data by default.
 - **API key server-side only** (`GROQ_API_KEY` environment variable). It is never sent to the browser or committed.
 - **Prompt-injection resistant.** The request is wrapped as data, output must match a strict schema, and quote verification means injected text can’t create unquoted “facts”.
+- **Built-in examples reuse a stored AI result for 24 hours**, so the visitors and judges who try them don’t use up the free Groq allowance. Only the examples are cached, and only full AI results; nothing a visitor types is stored unless they choose to share it.
 - Input limit (8,000 characters) and rate limits per address: 30 analyses and 15 messages per 10 minutes. **The counts are shared by every server instance through Redis**, so they hold on Vercel’s many instances; keys are hashed, so no IP address is stored. If Redis is unreachable, each instance falls back to its own count.
 - Output is rendered as text by React, which escapes it.
 

@@ -1,9 +1,10 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { analyseRequest, MAX_REQUEST_CHARS } from "@/lib/analyse";
 import { buildEntry } from "@/lib/history";
+import { SAMPLES } from "@/lib/samples";
 import { newSession } from "@/lib/session";
 import { isOwner } from "@/lib/server/owner";
-import { getEntry, ID_PATTERN, saveEntry, storageMode } from "@/lib/server/store";
+import { cacheExample, getCachedExample, getEntry, ID_PATTERN, saveEntry, storageMode } from "@/lib/server/store";
 import { clientIp, limiter } from "@/lib/server/validate";
 
 export const maxDuration = 60;
@@ -48,7 +49,18 @@ export async function POST(request: Request) {
     return Response.json({ error: "Only the owner can change a saved request." }, { status: 403 });
   }
 
-  const result = await analyseRequest(text, { apiKey: process.env.GROQ_API_KEY });
+  // Built-in examples reuse a stored AI result (see store.ts); everything else goes to the AI.
+  const sample = replaceId ? undefined : SAMPLES.find((x) => x.text === text);
+  const exampleKey = sample && `${sample.id}:${createHash("sha256").update(sample.text).digest("hex").slice(0, 16)}`;
+  const cached = exampleKey ? await getCachedExample(exampleKey) : null;
+  let result;
+  if (cached) {
+    result = { ...cached, stats: { ...cached.stats, cached: true } };
+  } else {
+    result = await analyseRequest(text, { apiKey: process.env.GROQ_API_KEY });
+    // Only a full AI result is worth keeping; a fallback would lock in the weaker answer.
+    if (exampleKey && result.mode === "ai" && !result.notice) await cacheExample(exampleKey, result);
+  }
   const session = newSession(result);
 
   let entryId: string | null = null;

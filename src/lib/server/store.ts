@@ -1,6 +1,7 @@
 import "server-only";
 import { Redis } from "@upstash/redis";
 import { summarise, type HistoryEntry, type HistorySummary, type StorageMode } from "../history";
+import type { AnalysisResult } from "../types";
 
 /**
  * Shared request history.
@@ -62,4 +63,41 @@ export async function deleteEntry(id: string): Promise<boolean> {
   await redis.hdel(KEY_SUMMARIES, id);
   await redis.zrem(KEY_INDEX, id);
   return removed > 0;
+}
+
+// ---------------------------------------------------------------------------
+// Example cache. The built-in examples are what most visitors (and judges)
+// try first, so a good AI result for each is kept for a day and reused,
+// which keeps the free AI allowance for people's own requests. Only the
+// examples are cached: nothing a visitor types is stored unless they choose
+// to share it.
+// ---------------------------------------------------------------------------
+
+const KEY_EXAMPLE = (key: string) => `br:example:${key}`;
+const EXAMPLE_TTL_S = 24 * 60 * 60;
+const gc = globalThis as unknown as { __brExamples?: Map<string, { result: AnalysisResult; expires: number }> };
+const exampleMemory = (gc.__brExamples ??= new Map());
+
+export async function getCachedExample(key: string): Promise<AnalysisResult | null> {
+  try {
+    if (!redis) {
+      const hit = exampleMemory.get(key);
+      return hit && hit.expires > Date.now() ? hit.result : null;
+    }
+    return (await redis.get<AnalysisResult>(KEY_EXAMPLE(key))) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function cacheExample(key: string, result: AnalysisResult): Promise<void> {
+  try {
+    if (!redis) {
+      exampleMemory.set(key, { result, expires: Date.now() + EXAMPLE_TTL_S * 1000 });
+      return;
+    }
+    await redis.set(KEY_EXAMPLE(key), result, { ex: EXAMPLE_TTL_S });
+  } catch {
+    // A missed cache write only means the next visitor calls the AI again.
+  }
 }

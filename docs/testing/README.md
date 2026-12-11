@@ -11,6 +11,7 @@ Every suite below passes on the submitted code. Each browser suite needs a fresh
 | Live progress: a viewer's page updates on its own | 13 | `python3 docs/testing/live_progress.py` |
 | Private messages: client and owner, strangers locked out, spam trap | 16 | `python3 docs/testing/messages.py` (start the server with `OWNER_WHATSAPP` and `OWNER_EMAIL` set) |
 | Multi-server: shared rate limits, shared history across instances, Redis down | 21 | See the header of [`shared_limits.py`](shared_limits.py) |
+| Example cache: examples reuse a stored AI result, visitors' own text is never cached, fallbacks aren't kept | 8 | See the header of [`example_cache.py`](example_cache.py) |
 
 [`mock_upstash.py`](mock_upstash.py) is a small local stand-in for Upstash Redis's REST API. Point the app at it with `KV_REST_API_URL=http://127.0.0.1:3400 KV_REST_API_TOKEN=test-token` to run any suite in shared-storage mode; the history, live-progress and messaging suites pass that way too.
 
