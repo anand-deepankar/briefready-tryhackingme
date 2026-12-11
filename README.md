@@ -104,13 +104,14 @@ The 12 decisions: deliverable, size, features, content and assets, style, platfo
 
 ## Testing
 
-- **57 unit tests** for the analysis engine, personal-detail masking (what is hidden and what must be left alone), rate limiting and progress maths (`npm test`).
+- **62 unit tests** for the analysis engine, personal-detail masking (what is hidden and what must be left alone), rate limiting, history titles and progress maths (`npm test`).
 - **16 messaging checks**: a client writes, the owner replies, and the client sees the reply live. Strangers can’t list, read or reply, and spam bots are filtered ([`docs/testing/messages.py`](docs/testing/messages.py)).
 - **13 live-progress checks**: a viewer’s page updates on its own when the owner ticks checkpoints or sets a date ([`docs/testing/live_progress.py`](docs/testing/live_progress.py)).
 - **31 permission checks** for the shared history (opt-in sharing, viewer vs owner, direct API attempts, cookie flags, login throttling) in [`docs/testing/history_permissions.py`](docs/testing/history_permissions.py).
 - **21 multi-server checks**: two servers sharing one Redis count sign-in failures, analyses and messages together; the shared history works across them with personal details hidden; and a server whose Redis is down keeps working and still limits sign-ins ([`docs/testing/shared_limits.py`](docs/testing/shared_limits.py), using a local stand-in for Upstash, [`docs/testing/mock_upstash.py`](docs/testing/mock_upstash.py)). The history, live-progress and messaging suites also pass against that stand-in.
 - **5 simulated persona walkthroughs** (phone, desktop, Hinglish, keyboard-only, privacy) run in a real browser: 32/40 checks passed in round 1, and **40/40 after fixes**. See [docs/testing](docs/testing/README.md). The personas are invented and scripted, not real users.
 - axe-core accessibility scan: no serious or critical issues.
+- **Live check (11 Dec 2026):** three sample requests (English, Hinglish, and an app with a fixed date) were analysed on the deployed site in AI mode with `openai/gpt-oss-120b`, in 2.2–2.4 seconds each, with no quotes dropped. Only three requests, so this is a first reading, not a benchmark.
 
 ## Run it locally
 
@@ -126,30 +127,36 @@ Without `GROQ_API_KEY` the app still works in rules-only mode.
 ## Deploy (Vercel)
 
 1. Import this repository in Vercel.
-2. Add the environment variables `GROQ_API_KEY` and `OWNER_PASSWORD`. Optionally add `OWNER_WHATSAPP` (with country code) and `OWNER_EMAIL` to show direct-contact buttons in the message panel.
-3. For a lasting shared history: Vercel → **Storage** → **Create** → **Upstash for Redis** (free) → connect it to this project. It adds `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
-4. Redeploy. Every push to `main` redeploys automatically.
+2. **Settings → Environment Variables:** add `GROQ_API_KEY` (free at console.groq.com) and `OWNER_PASSWORD` (any strong password; it signs the owner cookie, so changing it signs the owner out everywhere). Optionally add `OWNER_WHATSAPP` (with country code) and `OWNER_EMAIL` to show direct-contact buttons in the message panel.
+3. **Shared storage** (needed for a lasting history, messages, and rate limits shared across server instances): open **vercel.com/marketplace/upstash** → **Install** → **Create New Upstash Account** → **Upstash for Redis** (not Search, Vector or QStash) → keep the suggested region, eviction off, **Free** plan → **Create**. When connecting it to this project, **leave Connection Name empty** so the variables are named `KV_REST_API_URL` and `KV_REST_API_TOKEN`, which the app reads. `UPSTASH_REDIS_REST_URL`/`_TOKEN` also work.
+4. **Redeploy** (Deployments → ⋯ → Redeploy). New variables only reach new deployments. After that, every push to `main` redeploys automatically.
+5. **Check it:** in a private window, open `/api/requests`. It should show `"storage":"shared"` and `"ownerConfigured":true`.
 
-Without step 3 the history still works, but it lives in server memory and can be cleared.
+Without step 3 the site still works, but the history and messages live in server memory and can disappear, and each server instance keeps its own rate-limit counts.
 
 ## Project structure
 
 ```
 src/app/page.tsx              page shell (header, footer)
-src/app/api/analyse/route.ts  POST: analyse a request · GET: is AI configured?
-src/components/               BriefReadyApp (state), OriginalText (highlights), ReviewTab, OutputTabs (brief, checklist, questions)
+src/app/api/analyse/route.ts  POST: analyse a request (saves to history only if asked) · GET: is AI configured?
+src/app/api/requests/         history list, open, owner edit and delete
+src/app/api/owner/            owner sign-in and sign-out
+src/app/api/messages/         private client conversations and the owner inbox
+src/components/               BriefReadyApp (state), OriginalText (highlights), ReviewTab, OutputTabs,
+                              ProgressPanel, ProjectSketch, HistoryModal, MessageWidget
 src/lib/decisions.ts          the 12 decisions, tiers and question wording
 src/lib/vague.ts              vague-term list (English + Hinglish)
-src/lib/rules.ts              keyword, budget, date and masking rules
+src/lib/privacy.ts            personal-detail masking
+src/lib/rules.ts              keyword, budget and date rules
 src/lib/llm.ts                Groq call, prompt and JSON schema
 src/lib/verify.ts             quote verification, merging, coverage
 src/lib/compose.ts            brief, checklist, questions and copy formats
 src/lib/sketch.ts             rough project sketch model (confirmed details only)
-src/lib/server/               shared history store, owner sign-in, validation
-src/app/api/requests/         history list, open, owner edit and delete
-src/app/api/owner/            owner sign-in and sign-out
-src/app/api/messages/         private client conversations and the owner inbox
-src/lib/engine.test.ts        unit tests
+src/lib/history.ts            history entries and their titles
+src/lib/ratelimit.ts          fixed-window rate limiter (Redis or memory)
+src/lib/server/               shared history store, messages, owner sign-in, validation, limits
+src/lib/*.test.ts             unit tests
+docs/testing/                 browser and multi-server test scripts, mocks, results
 ```
 
 ## Changes from the Round 1 plan
