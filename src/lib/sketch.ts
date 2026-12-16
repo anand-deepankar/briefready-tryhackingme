@@ -130,14 +130,16 @@ export function buildSketch(items: ReviewItem[], request: string, projectType?: 
   const open: string[] = [];
   const isOpen = (cat: ReviewItem["category"]) => !by(cat).length;
   if (kind === "unknown") open.push("What is being built");
-  if (isOpen("size") && kind !== "design") open.push(kind === "app" ? "Screens" : "Pages");
+  if (isOpen("size") && kind !== "design") open.push(kind === "app" ? "Screens" : kind === "store" ? "Products" : "Pages");
   if (isOpen("style")) open.push("Look and feel");
   if (isOpen("content")) open.push("Who provides text and photos");
-  if (isOpen("platforms") && kind !== "design") open.push("Devices");
+  if (isOpen("platforms") && kind !== "design" && kind !== "store") open.push(kind === "app" ? "Android or iOS, offline use" : "Devices");
   if (kind === "store" && isOpen("payments")) open.push("Payments");
   if (kind === "store" && isOpen("shipping")) open.push("Delivery");
   if (kind === "app" && isOpen("accounts")) open.push("Sign-up and login");
+  if (kind === "app" && isOpen("admin")) open.push("Admin panel");
   if (kind === "design" && isOpen("formats")) open.push("File formats");
+  if (kind === "design" && isOpen("usage_rights")) open.push("Usage rights");
   if (isOpen("deadline")) open.push("Deadline");
   if (isOpen("budget")) open.push("Budget");
 
