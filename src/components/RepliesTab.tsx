@@ -15,9 +15,14 @@ import {
   type Proposal,
   type QuestionAnswer,
 } from "@/lib/reply";
-import { typeOf, withReply, type QuestionRow, type Session } from "@/lib/session";
+import { nudgeText } from "@/lib/nudge";
+import { asProposal, checkScope, scopeReply, type ScopeFinding, type ScopeKind } from "@/lib/scope";
+import { acceptProposals, typeOf, withReply, type QuestionRow, type Session } from "@/lib/session";
+import { newId } from "@/lib/verify";
 import type { AnalysisResult, CategoryId, Lang, ProjectType, ReviewItem } from "@/lib/types";
 import { VISIBLE_QUESTIONS } from "@/lib/compose";
+import { chatText, type ImportedFile } from "@/lib/importFile";
+import { ChatPicker, FileImportButton } from "./FileImport";
 import { CopyButton, LabelBadge } from "./ui";
 
 // ---------------------------------------------------------------------------
@@ -137,6 +142,7 @@ export function useAnswerLink({
         if (added) {
           update((s) => withReply(s, reply, proposals).session);
           announce(`${added} new answer${added === 1 ? "" : "s"} from the client to review.`);
+          notifyAnswers(added);
         } else if (manual) {
           announce("No new answers since the last check.");
         }
@@ -165,6 +171,97 @@ export function useAnswerLink({
   }, [enabled, link, check]);
 
   return { status: link ? status : { ...status, state: "none" as const }, check };
+}
+
+// ---------------------------------------------------------------------------
+// Alerts when the client answers (this browser only)
+// ---------------------------------------------------------------------------
+
+const ALERTS = "briefready:alerts";
+
+function alertsOn(): boolean {
+  try {
+    return localStorage.getItem(ALERTS) === "1" && "Notification" in window && Notification.permission === "granted";
+  } catch {
+    return false;
+  }
+}
+
+/** A system notification when new answers arrive while the page is in the background. */
+export function notifyAnswers(count: number) {
+  if (!alertsOn() || document.visibilityState === "visible") return;
+  try {
+    const n = new Notification("New answers from your client", {
+      body: `${count} answer${count === 1 ? "" : "s"} to review in BriefReady.`,
+      tag: "briefready-answers",
+    });
+    n.onclick = () => {
+      window.focus();
+      n.close();
+    };
+  } catch {
+    // Some browsers only allow notifications from a service worker; the tab title still shows the count.
+  }
+}
+
+function AlertsToggle({ announce }: { announce: (msg: string) => void }) {
+  const [state, setState] = useState<"unsupported" | "off" | "on" | "blocked" | null>(null);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if (!("Notification" in window)) return setState("unsupported");
+      if (Notification.permission === "denied") return setState("blocked");
+      setState(alertsOn() ? "on" : "off");
+    }, 0);
+    return () => clearTimeout(t);
+  }, []);
+  if (state === null) return null;
+  if (state === "unsupported")
+    return <p className="mt-2 text-xs text-ivory-100/55">This browser can’t show alerts. The tab title shows a count when answers arrive.</p>;
+  if (state === "blocked")
+    return (
+      <p className="mt-2 text-xs text-ivory-100/55">
+        Alerts are blocked for this site. Allow notifications in the browser’s site settings to turn them on. The tab title still shows a count.
+      </p>
+    );
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-ivory-100/60">
+      {state === "on" ? (
+        <>
+          <span>Alerts are on in this browser while BriefReady is open.</span>
+          <button
+            type="button"
+            className="underline underline-offset-2 hover:text-gold-200"
+            onClick={() => {
+              try {
+                localStorage.removeItem(ALERTS);
+              } catch {}
+              setState("off");
+              announce("Alerts turned off.");
+            }}
+          >
+            Turn off
+          </button>
+        </>
+      ) : (
+        <button
+          type="button"
+          className="btn-glass px-3 py-1 text-xs"
+          onClick={async () => {
+            const p = await Notification.requestPermission();
+            if (p === "granted") {
+              try {
+                localStorage.setItem(ALERTS, "1");
+              } catch {}
+              setState("on");
+              announce("Alerts on. You’ll get one when the client answers, while this page is open.");
+            } else setState(p === "denied" ? "blocked" : "off");
+          }}
+        >
+          Alert me when the client answers
+        </button>
+      )}
+    </div>
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -256,6 +353,7 @@ export function RepliesTab({
 
       <AnswerLinkCard session={session} questions={questions} lang={lang} noun={noun} status={status} onCheck={onCheck} update={update} announce={announce} />
       <PasteReplyCard session={session} questions={questions} update={update} announce={announce} />
+      <ScopeCheckCard session={session} lang={lang} update={update} announce={announce} />
 
       {(session.replies?.length ?? 0) > 0 && (
         <section aria-labelledby="received-h">
@@ -527,6 +625,13 @@ function AnswerLinkCard({
           {status.checkedAt && status.state === "ready" && (
             <p className="mt-2 text-xs text-ivory-100/50">Checks every 30 seconds while this page is open.</p>
           )}
+          {status.state !== "gone" && status.state !== "elsewhere" && <AlertsToggle announce={announce} />}
+          {url && status.state !== "gone" && status.state !== "elsewhere" && (status.answered < (status.total || link.questions)) && (
+            <Reminder
+              text={nudgeText({ lang, noun, url, answered: status.answered, total: status.total || link.questions })}
+              announce={announce}
+            />
+          )}
           {error && (
             <p role="alert" className="mt-3 rounded-lg border border-[#c94b5d]/50 bg-[#a3283a]/25 px-3 py-2 text-sm text-[#ffd5db]">
               {error}
@@ -552,6 +657,16 @@ function PasteReplyCard({
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const [file, setFile] = useState<{ file: ImportedFile; chosen: string | null } | null>(null);
+
+  function fromFile(f: ImportedFile) {
+    // In a chat the client is usually not the person who exported it; start with the last person to write.
+    const chat = f.kind === "whatsapp" && f.people.length >= 2;
+    const chosen = chat ? f.messages[f.messages.length - 1].name : null;
+    setFile(chat ? { file: f, chosen } : null);
+    setText((chat ? chatText(f.messages, chosen) : f.text).slice(0, MAX_REPLY_CHARS));
+    setMessage(null);
+  }
 
   async function check() {
     const reply = text.trim();
@@ -582,6 +697,7 @@ function PasteReplyCard({
       if (added) {
         update((s) => withReply(s, record, proposals).session);
         setText("");
+        setFile(null);
         setMessage({
           tone: "ok",
           text: `${added} answer${added === 1 ? "" : "s"} found. Review ${added === 1 ? "it" : "them"} above.${
@@ -607,7 +723,25 @@ function PasteReplyCard({
       <h3 id="paste-h" className="font-display text-2xl font-semibold text-ivory-50">
         Paste the client’s reply
       </h3>
-      <p className="mt-1 text-sm text-ivory-100/75">From WhatsApp, email or anywhere. English, Hinglish or Hindi.</p>
+      <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-ivory-100/75">From WhatsApp, email or anywhere. English, Hinglish or Hindi.</p>
+        <FileImportButton
+          onImported={fromFile}
+          onError={(m) => setMessage({ tone: "error", text: m })}
+          label="Upload a chat or email"
+          className="btn-glass px-3 py-1 text-xs"
+        />
+      </div>
+      {file && (
+        <ChatPicker
+          file={file.file}
+          chosen={file.chosen}
+          onChoose={(name, t) => {
+            setFile({ ...file, chosen: name });
+            setText(t.slice(0, MAX_REPLY_CHARS));
+          }}
+        />
+      )}
       <label htmlFor="reply-text" className="sr-only">
         The client’s reply
       </label>
@@ -638,6 +772,173 @@ function PasteReplyCard({
         >
           {message.text}
         </p>
+      )}
+    </section>
+  );
+}
+
+function Reminder({ text, announce }: { text: string; announce: (msg: string) => void }) {
+  return (
+    <div className="mt-4 rounded-xl border border-gold-300/15 bg-black/15 p-3">
+      <h4 className="text-sm font-semibold text-gold-200">No answers yet? Send a reminder</h4>
+      <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-ivory-100/80">{text}</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <CopyButton label="Copy reminder" getText={() => text} onCopied={announce} />
+        <a className="btn-glass text-sm" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer">
+          Send on WhatsApp
+        </a>
+      </div>
+    </div>
+  );
+}
+
+const SCOPE_COUNT: Record<ScopeKind, [string, string]> = {
+  change: ["change to the brief", "changes to the brief"],
+  new: ["new ask", "new asks"],
+  open: ["answer to an open point", "answers to open points"],
+  unclear: ["unclear point", "unclear points"],
+  agreed: ["already agreed", "already agreed"],
+};
+
+const SCOPE: Record<ScopeKind, { text: string; cls: string }> = {
+  change: { text: "Changes the brief", cls: "bg-[#b86b12]/25 text-[#f8cb86] ring-[#d58a2c]/50" },
+  new: { text: "New ask, not in the brief", cls: "bg-[#a3283a]/30 text-[#f7b3bd] ring-[#c94b5d]/50" },
+  open: { text: "Answers an open point", cls: "bg-[#3f7d5c]/25 text-[#b5e6c9] ring-[#5fa07d]/50" },
+  unclear: { text: "Unclear", cls: "bg-[#b86b12]/25 text-[#f8cb86] ring-[#d58a2c]/50" },
+  agreed: { text: "Already in the brief", cls: "bg-white/10 text-ivory-100/80 ring-white/20" },
+};
+
+/** Scope-change checker: a later message from the client, compared with the agreed brief. */
+function ScopeCheckCard({
+  session,
+  lang,
+  update,
+  announce,
+}: {
+  session: Session;
+  lang: Lang;
+  update: (fn: (s: Session) => Session) => void;
+  announce: (msg: string) => void;
+}) {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<{ id: string; record: ClientReply; findings: ScopeFinding[] } | null>(null);
+  const [added, setAdded] = useState<string[]>([]);
+  const type = typeOf(session);
+
+  async function check() {
+    if (busy) return;
+    const msg = text.trim();
+    if (!msg) {
+      setError("Paste the client’s new message first.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/analyse", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: "reply", text: msg, asked: [] }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { result?: AnalysisResult; error?: string };
+      if (!res.ok || !data.result) throw new Error(data.error || `The message couldn’t be checked (HTTP ${res.status}). Try again.`);
+      const id = newId("msg");
+      const record: ClientReply = { ...makeReply("paste", data.result.request), id };
+      const findings = checkScope(session.items, data.result.items, type, id);
+      setResult({ id, record, findings });
+      setAdded([]);
+      if (!findings.length) setError("Nothing in that message touches the brief. If it asks for something, try rephrasing it as a sentence.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The message couldn’t be checked. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function add(f: ScopeFinding) {
+    if (!result || added.includes(f.key)) return;
+    const p = asProposal(f, result.id);
+    update((s) => acceptProposals(withReply(s, result.record, [p]).session, [p.key]));
+    setAdded((a) => [...a, f.key]);
+    announce(`${f.label} updated in the brief. The quote shows it as a new line to price.`);
+  }
+
+  const reply = result ? scopeReply(result.findings, lang, type) : "";
+  const counts = result
+    ? (["change", "new", "open", "unclear", "agreed"] as ScopeKind[]).map((k) => [k, result.findings.filter((f) => f.kind === k).length] as const).filter(([, n]) => n)
+    : [];
+
+  return (
+    <section id="scope-card" aria-labelledby="scope-h" className="rounded-2xl border border-gold-300/20 bg-white/5 p-4 sm:p-5">
+      <h3 id="scope-h" className="font-display text-2xl font-semibold text-ivory-50">
+        Client asking for more?
+      </h3>
+      <p className="mt-1 text-sm leading-relaxed text-ivory-100/75">
+        Paste a later message. BriefReady reads it like a request and shows what’s already agreed, what’s new, and what would change the
+        brief, with a reply you can send.
+      </p>
+      <label htmlFor="scope-text" className="sr-only">
+        The client’s new message
+      </label>
+      <textarea
+        id="scope-text"
+        value={text}
+        onChange={(e) => setText(e.target.value.slice(0, MAX_REPLY_CHARS))}
+        rows={3}
+        placeholder="For example: Can we also add a blog? And the budget can go up to 35k."
+        className="field-dark mt-3 w-full p-3 text-[15px] leading-relaxed"
+      />
+      <div className="mt-2 flex justify-end">
+        <button type="button" className="btn-gold text-sm" onClick={check} disabled={busy}>
+          {busy ? "Checking…" : "Check against the brief"}
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className="mt-3 rounded-lg border border-[#c94b5d]/50 bg-[#a3283a]/25 px-3 py-2 text-sm text-[#ffd5db]">
+          {error}
+        </p>
+      )}
+      {result && result.findings.length > 0 && (
+        <div className="mt-4 space-y-3">
+          <p className="text-sm text-ivory-100/80" aria-live="polite">
+            {counts.map(([k, n]) => `${n} ${SCOPE_COUNT[k][n === 1 ? 0 : 1]}`).join(", ")}.
+          </p>
+          <ul className="space-y-2">
+            {result.findings.map((f) => (
+              <li key={f.key} className="rounded-xl border border-gold-300/15 bg-black/20 p-3">
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ring-1 ring-inset ${SCOPE[f.kind].cls}`}>{SCOPE[f.kind].text}</span>
+                  <span className="font-semibold text-ivory-50">{f.label}</span>
+                </div>
+                <p className="mt-1.5 font-display text-lg italic leading-snug text-ivory-50">“{f.quote}”</p>
+                {f.was && <p className="mt-1 text-xs text-ivory-100/60">The brief says: {f.was}</p>}
+                {f.kind !== "agreed" && (
+                  <div className="mt-2">
+                    {added.includes(f.key) ? (
+                      <span className="text-xs font-semibold text-[#b5e6c9]">✓ Added to the brief</span>
+                    ) : (
+                      <button type="button" className="btn-glass px-3 py-1 text-xs" onClick={() => add(f)}>
+                        {f.kind === "change" ? "Update the brief" : "Add to the brief"}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+          <div className="rounded-xl border border-gold-300/15 bg-black/15 p-3">
+            <h4 className="text-sm font-semibold text-gold-200">A reply you can send</h4>
+            <p className="mt-1.5 text-sm leading-relaxed text-ivory-100/80">{reply}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <CopyButton label="Copy reply" getText={() => reply} onCopied={announce} />
+              <a className="btn-glass text-sm" href={`https://wa.me/?text=${encodeURIComponent(reply)}`} target="_blank" rel="noopener noreferrer">
+                Send on WhatsApp
+              </a>
+            </div>
+          </div>
+        </div>
       )}
     </section>
   );

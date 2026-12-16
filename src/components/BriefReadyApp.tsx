@@ -15,6 +15,7 @@ import {
   loadLocal,
   progressOf,
   newSession,
+  recordChanges,
   rejectProposals,
   saveLocal,
   typeOf,
@@ -31,12 +32,18 @@ import { ProjectSketch } from "./ProjectSketch";
 import { ProjectTypePicker } from "./ProjectTypePicker";
 import { OriginalText } from "./OriginalText";
 import { BriefTab, ChecklistTab, QuestionsTab } from "./OutputTabs";
+import { deliveryDate } from "@/lib/calendar";
+import { titleFor } from "@/lib/history";
+import { chatText, type ImportedFile } from "@/lib/importFile";
+import { ChatPicker, FileImportButton, readImport } from "./FileImport";
+import { fileTitle, PrintSheets, printDocument } from "./PrintSheets";
+import { QuoteSheet, QuoteTab } from "./QuoteTab";
 import { RepliesTab, useAnswerLink } from "./RepliesTab";
 import { ReviewTab } from "./ReviewTab";
 import { LabelBadge } from "./ui";
 import { decisionFor } from "@/lib/decisions";
 
-type Tab = "review" | "brief" | "checklist" | "questions" | "replies";
+type Tab = "review" | "brief" | "checklist" | "questions" | "replies" | "quote";
 
 export function BriefReadyApp() {
   const [draft, setDraft] = useState("");
@@ -44,6 +51,9 @@ export function BriefReadyApp() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [trimmed, setTrimmed] = useState(false);
+  // A WhatsApp chat or email read from a file, so the person can pick whose messages to review.
+  const [imported, setImported] = useState<{ file: ImportedFile; name: string; chosen: string | null } | null>(null);
+  const [dragging, setDragging] = useState(false);
   const [tab, setTab] = useState<Tab>("review");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // Language chosen by a viewer who can't edit (kept on this screen only).
@@ -108,7 +118,7 @@ export function BriefReadyApp() {
       setSaveState("saving");
       try {
         const { items, briefEdits, checklist, questions, progress, projectType, questionLang } = session;
-        const { replies, pendingProposals, handledProposals, replyLink } = session;
+        const { replies, pendingProposals, handledProposals, replyLink, quote, changes } = session;
         const res = await fetch(`/api/requests/${entryId}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -124,6 +134,8 @@ export function BriefReadyApp() {
             pendingProposals: pendingProposals ?? [],
             handledProposals: handledProposals ?? [],
             replyLink: replyLink ?? null,
+            quote: quote ?? null,
+            changes: changes ?? [],
           }),
         });
         setSaveState(res.ok ? "saved" : "error");
@@ -167,6 +179,28 @@ export function BriefReadyApp() {
     setTimeout(() => setStatus(""), 2500);
   }, []);
 
+  const applyImport = useCallback(
+    (file: ImportedFile, name: string) => {
+      const chat = file.kind === "whatsapp" && file.people.length >= 2;
+      const chosen = chat ? file.people[0].name : null;
+      const text = chat ? chatText(file.messages, chosen) : file.text;
+      setImported(chat ? { file, name, chosen } : null);
+      setTrimmed(text.length > MAX_REQUEST_CHARS);
+      setDraft(text.slice(0, MAX_REQUEST_CHARS));
+      setError(null);
+      announce(`Read ${name}${file.kind === "whatsapp" ? " (WhatsApp chat)" : file.kind === "email" ? " (email)" : ""}.`);
+    },
+    [announce],
+  );
+
+  // While client answers wait for a decision, the tab title shows how many.
+  const pendingCount = session && !readOnly ? (session.pendingProposals ?? []).length : 0;
+  useEffect(() => {
+    const base = "BriefReady: turn a vague request into a brief you can trust";
+    if (document.documentElement.dataset.print) return;
+    document.title = pendingCount ? `(${pendingCount}) ${base}` : base;
+  }, [pendingCount]);
+
   async function analyse() {
     const text = draft.trim();
     if (!text) {
@@ -191,6 +225,7 @@ export function BriefReadyApp() {
       if (!res.ok || data.error || !data.result)
         throw new Error(data.error || `The review failed (HTTP ${res.status}). Try again.`);
       setSession(newSession(data.result));
+      setImported(null);
       setEntryId(data.entryId ?? null);
       setStorage(data.storage ?? null);
       setReadOnly(false);
@@ -209,7 +244,8 @@ export function BriefReadyApp() {
 
   const update = useCallback((fn: (s: Session) => Session) => {
     dirty.current = true;
-    setSession((s) => (s ? fn(s) : s));
+    // Every change to the review also records what changed in the brief, and why.
+    setSession((s) => (s ? recordChanges(s, fn(s)) : s));
   }, []);
 
   const answerLink = useAnswerLink({
@@ -307,10 +343,38 @@ export function BriefReadyApp() {
               what’s missing for that kind of project, so you can ask before you quote. It never fills a gap with a guess.
             </p>
 
-            <div className="glass reveal-lg mt-7 rounded-2xl p-4 sm:p-5">
-              <label htmlFor="request" className="mb-2 block text-sm font-semibold text-gold-200">
-                {replaceId ? "Update the saved request" : "The client’s request"}
-              </label>
+            <div
+              className={`glass reveal-lg mt-7 rounded-2xl p-4 sm:p-5 ${dragging ? "ring-2 ring-gold-300/70" : ""}`}
+              onDragOver={(e) => {
+                if (e.dataTransfer.types.includes("Files")) {
+                  e.preventDefault();
+                  setDragging(true);
+                }
+              }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={async (e) => {
+                const file = e.dataTransfer.files?.[0];
+                setDragging(false);
+                if (!file) return;
+                e.preventDefault();
+                try {
+                  applyImport(await readImport(file), file.name);
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : "That file couldn’t be read.");
+                }
+              }}
+            >
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <label htmlFor="request" className="block text-sm font-semibold text-gold-200">
+                  {replaceId ? "Update the saved request" : "The client’s request"}
+                </label>
+                <FileImportButton
+                  onImported={applyImport}
+                  onError={setError}
+                  label="Upload a chat or email"
+                  className="btn-glass px-3 py-1 text-xs"
+                />
+              </div>
               <textarea
                 id="request"
                 value={draft}
@@ -318,6 +382,7 @@ export function BriefReadyApp() {
                   setTrimmed(e.target.value.length > MAX_REQUEST_CHARS);
                   setDraft(e.target.value.slice(0, MAX_REQUEST_CHARS));
                 }}
+                aria-describedby="request-hint"
                 rows={7}
                 placeholder="Paste the message, email or chat here. For example: Hi! We need a modern website for our bakery, quickly please…"
                 className="field-dark w-full p-3.5 text-[15px] leading-relaxed"
@@ -354,6 +419,20 @@ export function BriefReadyApp() {
                   {loading ? "Reading the request…" : replaceId ? "Update this request" : "Review this request"}
                 </button>
               </div>
+              <p id="request-hint" className="mt-1.5 text-xs text-ivory-100/50">
+                Or drop a WhatsApp chat export (.txt) or an email (.eml) here. Files are read in your browser, not uploaded.
+              </p>
+              {imported && (
+                <ChatPicker
+                  file={imported.file}
+                  chosen={imported.chosen}
+                  onChoose={(name, text) => {
+                    setImported({ ...imported, chosen: name });
+                    setTrimmed(text.length > MAX_REQUEST_CHARS);
+                    setDraft(text.slice(0, MAX_REQUEST_CHARS));
+                  }}
+                />
+              )}
               {trimmed && (
                 <p role="status" className="mt-3 rounded-lg border border-[#d58a2c]/45 bg-[#b86b12]/20 px-3 py-2 text-sm text-[#fde3b8]">
                   That was longer than {MAX_REQUEST_CHARS.toLocaleString("en-IN")} characters, so only the first part was kept. Paste the
@@ -426,7 +505,12 @@ export function BriefReadyApp() {
     { id: "brief", label: "Brief" },
     { id: "checklist", label: "Checklist" },
     { id: "questions", label: "Questions", count: Math.min(questions.length, 7) },
-    ...(readOnly ? [] : [{ id: "replies" as const, label: "Replies", count: (session.pendingProposals ?? []).length || undefined }]),
+    ...(readOnly
+      ? []
+      : [
+          { id: "replies" as const, label: "Replies", count: (session.pendingProposals ?? []).length || undefined },
+          { id: "quote" as const, label: "Quote" },
+        ]),
   ];
 
   const historyNote = readOnly
@@ -440,6 +524,22 @@ export function BriefReadyApp() {
             storage === "temporary" ? " (temporary storage until the owner connects a database)" : ""
           }. Changes you make here stay in this browser; only the owner can change the saved copy.`
         : "Not saved to the shared history. Your results stay in this browser.";
+
+  const projectTitle = titleFor(session);
+  const due = deliveryDate(items, session.progress?.dueAt);
+  const calendar = due
+    ? { date: due, title: `Deliver: ${projectTitle}`, details: `Delivery date for ${projectTitle}, from the brief in BriefReady.` }
+    : null;
+  const quote = session.quote ?? null;
+  const printSheets = (
+    <PrintSheets
+      session={session}
+      brief={brief}
+      checklist={checklist}
+      questions={questions}
+      quote={quote && !readOnly ? <QuoteSheet quote={quote} items={items} projectType={typeOf(session)} title={projectTitle} /> : null}
+    />
+  );
 
   const progressPanel = progress ? (
     <ProgressPanel
@@ -472,6 +572,7 @@ export function BriefReadyApp() {
   return (
     <div className="mx-auto max-w-7xl px-4 pb-14 pt-5">
       {history}
+      {printSheets}
       <div className="glass mb-4 rounded-2xl px-4 py-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -621,6 +722,20 @@ export function BriefReadyApp() {
                 readOnly={readOnly}
                 request={result.request}
                 announce={announce}
+                onPrint={() => printDocument("brief", fileTitle("brief", session))}
+                calendar={calendar}
+                changes={session.changes ?? []}
+                onCheckScope={
+                  readOnly
+                    ? undefined
+                    : () => {
+                        setTab("replies");
+                        setTimeout(() => {
+                          document.getElementById("scope-card")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                          document.getElementById("scope-text")?.focus({ preventScroll: true });
+                        }, 50);
+                      }
+                }
                 onEdit={(c, v) => update((s) => ({ ...s, briefEdits: { ...s.briefEdits, [c]: v } }))}
                 onReset={(c) =>
                   update((s) => {
@@ -682,6 +797,17 @@ export function BriefReadyApp() {
                   }))
                 }
                 onGetAnswers={readOnly ? undefined : () => setTab("replies")}
+              />
+            )}
+            {tab === "quote" && !readOnly && (
+              <QuoteTab
+                quote={quote}
+                items={items}
+                projectType={typeOf(session)}
+                title={projectTitle}
+                onChange={(q) => update((s) => ({ ...s, quote: q }))}
+                onPrint={() => printDocument("quote", fileTitle("quote", session))}
+                announce={announce}
               />
             )}
             {tab === "replies" && !readOnly && (

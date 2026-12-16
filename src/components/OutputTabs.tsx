@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { googleCalendarUrl, icsFile } from "@/lib/calendar";
+import type { BriefChange } from "@/lib/changes";
 import { briefAsMarkdown, briefAsText, checklistAsText, questionsAsChat, questionsAsEmail, VISIBLE_QUESTIONS } from "@/lib/compose";
 import { decisionFor, LANG_LABEL } from "@/lib/decisions";
 import { LANGS, type Lang, type ProjectType } from "@/lib/types";
@@ -14,6 +16,33 @@ const STATUS = {
   tbc: { text: "To be confirmed", dot: "bg-[#a3283a]" },
 } as const;
 
+export interface CalendarEvent {
+  date: Date;
+  title: string;
+  details: string;
+}
+
+function downloadIcs(ev: CalendarEvent) {
+  const blob = new Blob([icsFile(ev.title, ev.date, ev.details)], { type: "text/calendar;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${ev.title.replace(/[^\p{L}\p{N} _.-]+/gu, " ").replace(/\s+/g, " ").trim() || "Delivery"}.ics`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+const when = (t: number) =>
+  new Date(t).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+
+const VIA: Record<BriefChange["via"], string> = {
+  reply: "from the client’s reply",
+  you: "by you",
+  type: "project type switched",
+};
+
 export function BriefTab({
   rows,
   readOnly = false,
@@ -21,6 +50,10 @@ export function BriefTab({
   onEdit,
   onReset,
   announce,
+  onPrint,
+  calendar,
+  changes = [],
+  onCheckScope,
 }: {
   rows: BriefRow[];
   readOnly?: boolean;
@@ -28,8 +61,14 @@ export function BriefTab({
   onEdit: (category: BriefRow["category"], value: string) => void;
   onReset: (category: BriefRow["category"]) => void;
   announce: (msg: string) => void;
+  onPrint: () => void;
+  calendar: CalendarEvent | null;
+  changes?: BriefChange[];
+  /** Opens the scope-change checker (editors only). */
+  onCheckScope?: () => void;
 }) {
   const confirmedCount = rows.filter((r) => r.status === "confirmed").length;
+  const recent = [...changes].reverse();
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -38,9 +77,33 @@ export function BriefTab({
         </p>
         <div className="flex flex-wrap gap-2">
           <CopyButton variant="gold" label="Copy brief" getText={() => briefAsText(rows, request)} onCopied={announce} />
+          <button type="button" className="btn-glass text-sm" onClick={onPrint}>
+            Print or save as PDF
+          </button>
           <CopyButton label="Copy as Markdown" getText={() => briefAsMarkdown(rows, request)} onCopied={announce} />
         </div>
       </div>
+      {calendar && (
+        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-gold-300/15 bg-white/5 px-3 py-2 text-sm text-ivory-100/80">
+          <span>
+            Delivery date:{" "}
+            <strong className="font-semibold text-ivory-50">
+              {calendar.date.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}
+            </strong>
+          </span>
+          <a
+            className="btn-glass px-3 py-1 text-sm"
+            href={googleCalendarUrl(calendar.title, calendar.date, calendar.details)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Add to Google Calendar
+          </a>
+          <button type="button" className="btn-glass px-3 py-1 text-sm" onClick={() => downloadIcs(calendar)}>
+            Download for Apple or Outlook (.ics)
+          </button>
+        </div>
+      )}
 
       <article className="paper rounded-2xl px-4 py-5 sm:px-7 sm:py-7">
         <header className="mb-4 border-b border-gold-600/30 pb-3">
@@ -86,6 +149,43 @@ export function BriefTab({
           </blockquote>
         </footer>
       </article>
+
+      {onCheckScope && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gold-300/15 bg-white/5 px-4 py-3 text-sm text-ivory-100/80">
+          <span>Client asking for something more? Check their new message against this brief.</span>
+          <button type="button" className="btn-glass px-3 py-1.5 text-sm" onClick={onCheckScope}>
+            Check a new message
+          </button>
+        </div>
+      )}
+
+      <section aria-labelledby="changes-h" className="mt-5">
+        <h3 id="changes-h" className="mb-2 font-display text-2xl font-semibold text-ivory-50">
+          What changed
+        </h3>
+        {recent.length === 0 ? (
+          <p className="text-sm text-ivory-100/60">
+            Nothing yet. When a client’s answer is accepted or a point is edited, the change shows here with what it was before.
+          </p>
+        ) : (
+          <ol className="space-y-2">
+            {recent.slice(0, 30).map((c, i) => (
+              <li key={`${c.at}-${i}`} className="rounded-xl border border-gold-300/15 bg-black/15 px-3 py-2 text-sm">
+                <p className="text-xs text-ivory-100/55">
+                  {when(c.at)}, {VIA[c.via]}
+                </p>
+                <p className="mt-0.5 font-semibold text-ivory-50">{c.label}</p>
+                <p className="mt-0.5 text-ivory-100/80">
+                  <span className="text-ivory-100/50 line-through decoration-ivory-100/40">{c.from}</span>
+                  <span aria-hidden="true"> → </span>
+                  <span className="sr-only"> changed to </span>
+                  <span>{c.to}</span>
+                </p>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
     </div>
   );
 }

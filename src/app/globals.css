@@ -463,3 +463,146 @@ body::before {
     transform: rotateX(16deg) rotateY(-14deg) rotateZ(-4deg);
   }
 }
+
+/*
+ * Printing: the brief or the quote as a plain A4 document (also "Save as PDF").
+ * The sheets live in a portal at the end of <body> and are hidden on screen.
+ */
+.print-root {
+  display: none;
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 16mm 15mm 18mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+  body::before {
+    display: none !important;
+  }
+  body:has(> .print-root) > *:not(.print-root) {
+    display: none !important;
+  }
+  html:not([data-print="quote"]) .print-root[data-kind="brief"],
+  html[data-print="quote"] .print-root[data-kind="quote"] {
+    display: block;
+  }
+  .print-root {
+    color: #1f1612;
+    font-family: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
+    font-size: 10.5pt;
+    line-height: 1.5;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .print-root h1 {
+    font-family: "Cormorant Garamond", Georgia, serif;
+    font-size: 28pt;
+    font-weight: 600;
+    line-height: 1.05;
+    margin: 2pt 0 4pt;
+    color: #4e1a14;
+  }
+  .print-root h2 {
+    font-size: 11pt;
+    font-weight: 700;
+    margin: 16pt 0 5pt;
+    color: #4e1a14;
+    break-after: avoid;
+  }
+  .print-root .ps-head {
+    border-bottom: 1.5pt solid #c9a04e;
+    padding-bottom: 8pt;
+    margin-bottom: 10pt;
+  }
+  .print-root .ps-kicker {
+    font-size: 9pt;
+    font-weight: 700;
+    color: #9c7428;
+    margin: 0;
+  }
+  .print-root .ps-meta {
+    font-size: 9pt;
+    color: #6b5144;
+    margin: 0;
+  }
+  .print-root table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .print-root .ps-table th,
+  .print-root .ps-table td {
+    text-align: left;
+    vertical-align: top;
+    padding: 5pt 6pt;
+    border-bottom: 0.6pt solid #e3d6bf;
+  }
+  .print-root .ps-table th {
+    width: 32%;
+    font-weight: 700;
+    color: #6b5144;
+  }
+  .print-root tr {
+    break-inside: avoid;
+  }
+  .print-root .ps-tbc {
+    color: #87192b;
+  }
+  .print-root ul,
+  .print-root ol {
+    margin: 0;
+    padding-left: 15pt;
+  }
+  .print-root ul {
+    list-style: disc;
+  }
+  .print-root ol {
+    list-style: decimal;
+  }
+  .print-root li {
+    margin-bottom: 2.5pt;
+  }
+  .print-root blockquote {
+    margin: 0;
+    padding-left: 9pt;
+    border-left: 2pt solid #c9a04e;
+    font-family: "Cormorant Garamond", Georgia, serif;
+    font-style: italic;
+    font-size: 12.5pt;
+    white-space: pre-wrap;
+  }
+  .print-root .ps-foot {
+    margin-top: 18pt;
+    font-size: 8.5pt;
+    color: #8c7b6b;
+  }
+  .print-root .ps-lines th,
+  .print-root .ps-lines td {
+    padding: 5pt 6pt;
+    border-bottom: 0.6pt solid #e3d6bf;
+    text-align: left;
+  }
+  .print-root .ps-lines thead th {
+    background: #f4ead8;
+    font-size: 9pt;
+    color: #4e1a14;
+    border-bottom: 1pt solid #dccbab;
+  }
+  .print-root .ps-num {
+    text-align: right !important;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .print-root .ps-total td {
+    font-weight: 700;
+    border-bottom: none;
+  }
+  .print-root .ps-note {
+    font-size: 9.5pt;
+    color: #4a3a32;
+    white-space: pre-wrap;
+  }
+}
