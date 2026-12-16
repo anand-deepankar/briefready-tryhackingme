@@ -8,6 +8,7 @@ import {
 } from "./compose";
 import { PROJECT_MAPS } from "./decisions";
 import { maskContacts } from "./privacy";
+import { acceptIntoItems, freshProposals, type ClientReply, type Proposal } from "./reply";
 import { applyCoverage } from "./verify";
 import type { AnalysisResult, CategoryId, Lang, ProjectType, ReviewItem } from "./types";
 
@@ -34,6 +35,54 @@ export interface Session {
   projectType?: ProjectType | null;
   /** The language chosen for client questions; otherwise the client's own language is used. */
   questionLang?: Lang | null;
+  /** Replies received from the client (personal details hidden). */
+  replies?: ClientReply[];
+  /** Changes proposed from replies, waiting for the owner's decision. */
+  pendingProposals?: Proposal[];
+  /** Keys of proposals already accepted or rejected, so they don't come back. */
+  handledProposals?: string[];
+  /** The private answer link sent to the client, if any. Its keys stay in this browser only. */
+  replyLink?: ReplyLinkRef | null;
+}
+
+export interface ReplyLinkRef {
+  id: string;
+  createdAt: number;
+  questions: number;
+}
+
+const MAX_REPLIES = 12;
+const MAX_PENDING = 60;
+const MAX_HANDLED = 300;
+
+/** Records a reply and queues the changes it proposes (minus any already handled or already true). */
+export function withReply(s: Session, reply: ClientReply, proposals: Proposal[]): { session: Session; added: number } {
+  const pending = s.pendingProposals ?? [];
+  const fresh = freshProposals(proposals, s.items, pending, s.handledProposals ?? []);
+  const replies = s.replies ?? [];
+  // The answer link keeps one record, updated to the latest answers.
+  const nextReplies = fresh.length ? [...replies.filter((r) => r.id !== reply.id), reply].slice(-MAX_REPLIES) : replies;
+  return {
+    session: { ...s, replies: nextReplies, pendingProposals: [...pending, ...fresh].slice(-MAX_PENDING) },
+    added: fresh.length,
+  };
+}
+
+const handle = (s: Session, keys: string[]) => ({
+  pendingProposals: (s.pendingProposals ?? []).filter((p) => !keys.includes(p.key)),
+  handledProposals: [...(s.handledProposals ?? []), ...keys].slice(-MAX_HANDLED),
+});
+
+/** Accepts proposals: the review (and so the brief, checklist, questions, progress and sketch) updates. */
+export function acceptProposals(s: Session, keys: string[]): Session {
+  let items = s.items;
+  for (const p of s.pendingProposals ?? []) if (keys.includes(p.key)) items = acceptIntoItems(items, p, typeOf(s));
+  return { ...s, items, ...handle(s, keys) };
+}
+
+/** Rejects proposals: nothing in the review changes. */
+export function rejectProposals(s: Session, keys: string[]): Session {
+  return { ...s, ...handle(s, keys) };
 }
 
 /** The project type in effect: the user's choice, else what was detected, else website. */

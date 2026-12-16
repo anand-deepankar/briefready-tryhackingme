@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { analyseRequest, MAX_REQUEST_CHARS } from "@/lib/analyse";
 import { buildEntry } from "@/lib/history";
+import { MAX_REPLY_CHARS } from "@/lib/reply";
 import { SAMPLES } from "@/lib/samples";
 import { newSession } from "@/lib/session";
 import { isOwner } from "@/lib/server/owner";
@@ -21,19 +22,34 @@ export async function GET() {
  * Analyse one request.
  * - save (default false, so sharing is always opt-in): add it to the shared history, with personal details already hidden.
  * - replaceId (owner only): re-analyse a saved request and replace it.
+ * - kind "reply": check a client's reply the same way, with the questions they were asked ("asked"). Never saved.
  */
 export async function POST(request: Request) {
   if (await analyses.hit(clientIp(request))) {
     return Response.json({ error: "Too many reviews in a short time. Wait a few minutes and try again." }, { status: 429 });
   }
 
-  let body: { text?: unknown; save?: unknown; replaceId?: unknown };
+  let body: { text?: unknown; save?: unknown; replaceId?: unknown; kind?: unknown; asked?: unknown };
   try {
     body = await request.json();
   } catch {
     return Response.json({ error: "Send JSON with a “text” field." }, { status: 400 });
   }
   const text = typeof body.text === "string" ? body.text : "";
+  if (body.kind === "reply") {
+    if (!text.trim()) return Response.json({ error: "Paste the client’s reply first." }, { status: 400 });
+    if (text.length > MAX_REPLY_CHARS) {
+      return Response.json(
+        { error: `That reply is too long. The limit is ${MAX_REPLY_CHARS.toLocaleString("en-IN")} characters.` },
+        { status: 413 },
+      );
+    }
+    const asked = Array.isArray(body.asked)
+      ? body.asked.filter((q): q is string => typeof q === "string").slice(0, 20).map((q) => q.slice(0, 800))
+      : [];
+    const result = await analyseRequest(text, { apiKey: process.env.GROQ_API_KEY, asked });
+    return Response.json({ result }, { headers: { "Cache-Control": "no-store" } });
+  }
   if (!text.trim()) {
     return Response.json({ error: "Paste a project request first." }, { status: 400 });
   }

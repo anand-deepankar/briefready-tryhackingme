@@ -60,7 +60,8 @@ Rules:
 7. "statement": a short neutral restatement in English, at most 12 words, adding no new facts.
 8. "reason": why this label, in English, at most 15 words.
 9. "question": for unclear items, one short, polite, plain-language question to the client in English. For confirmed items use "".
-10. At most 20 items. The request may be in English, Hindi (Devanagari) or Hinglish.`;
+10. At most 20 items. The request may be in English, Hindi (Devanagari) or Hinglish.
+11. If an <asked> block comes first, the request is the client's reply to those questions. Use the questions only to understand short answers (for example "25k" answering the budget question is the budget, "2" answering a revisions question is two revision rounds). Quotes must still come from the request, never from <asked>. Don't report a decision the reply doesn't mention.`;
 
 export class LlmError extends Error {
   constructor(
@@ -77,7 +78,9 @@ async function callModel(
   apiKey: string,
   signal: AbortSignal,
   minimal = false,
+  asked: string[] = [],
 ): Promise<RawAiItem[]> {
+  const askedBlock = asked.length ? `<asked>\n${asked.map((q, i) => `${i + 1}. ${q}`).join("\n")}\n</asked>\n` : "";
   const res = await fetch(GROQ_URL, {
     method: "POST",
     signal,
@@ -93,7 +96,7 @@ async function callModel(
       },
       messages: [
         { role: "system", content: SYSTEM_PROMPT },
-        { role: "user", content: `<request>\n${request}\n</request>` },
+        { role: "user", content: `${askedBlock}<request>\n${request}\n</request>` },
       ],
     }),
   });
@@ -124,6 +127,7 @@ export async function extractWithAi(
   apiKey: string,
   attemptTimeoutMs = 20_000,
   totalBudgetMs = 45_000,
+  asked: string[] = [],
 ): Promise<{ items: RawAiItem[]; model: string }> {
   const started = Date.now();
   const errors: string[] = [];
@@ -138,7 +142,7 @@ export async function extractWithAi(
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), Math.min(attemptTimeoutMs, remaining));
     try {
-      const items = await callModel(model, request, apiKey, controller.signal, minimal);
+      const items = await callModel(model, request, apiKey, controller.signal, minimal, asked);
       return { items, model };
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);

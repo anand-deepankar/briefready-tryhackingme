@@ -11,6 +11,8 @@ export interface AnalyseOptions {
   /** Inject a fake AI for tests. */
   ai?: (request: string) => Promise<{ items: RawAiItem[]; model: string }>;
   now?: Date;
+  /** For a client's reply: the questions they were asked, so short answers can be understood. */
+  asked?: string[];
 }
 
 /** The whole pipeline: mask → rules → AI → verify → coverage. */
@@ -23,7 +25,7 @@ export async function analyseRequest(input: string, opts: AnalyseOptions = {}): 
   let model: string | null = null;
   let notice: string | null = null;
 
-  const ai = opts.ai ?? (opts.apiKey ? (r: string) => extractWithAi(r, opts.apiKey as string) : null);
+  const ai = opts.ai ?? (opts.apiKey ? (r: string) => extractWithAi(r, opts.apiKey as string, undefined, undefined, opts.asked ?? []) : null);
   if (ai) {
     try {
       const out = await ai(text);
