@@ -4,6 +4,7 @@ read-only and review new ones; only the owner (password) can change or delete.
 Also tries the API directly as a viewer. Run against a fresh local build started
 with OWNER_PASSWORD=test-owner-pass.
 """
+import re
 from playwright.sync_api import sync_playwright
 
 BASE = "http://localhost:3100"
@@ -86,7 +87,7 @@ with sync_playwright() as p:
     o.locator("[role=dialog] li button").first.click()
     o.wait_for_selector("text=Owner: your changes save")
     check("Owner can edit the saved request", o.locator("select[aria-label='Change label']").count() > 0)
-    card = o.locator("li", has=o.locator("p", has_text="Size (pages, screens)")).filter(has=o.locator("select")).first
+    card = o.locator("li", has=o.locator("p", has_text=re.compile(r"Pages$"))).filter(has=o.locator("select")).first
     card.locator("select").select_option("confirmed")
     o.fill("input[aria-label='Edit this point']", "5 pages: Home, Menu, Order, About, Contact")
     o.click("button:has-text('Save')")

@@ -116,7 +116,8 @@ export function composeQuestions(items: ReviewItem[], type: ProjectType = "websi
       const aiQuestion = unclear.length === 1 && unclear[0].source === "ai" && unclear[0].question ? unclear[0].question : null;
       const english = aiQuestion ?? unclearQuestionFor(d.id, terms, type, "en");
       const text = lang === "en" ? english : unclearQuestionFor(d.id, terms, type, lang);
-      out.push({ id: `q-${d.id}`, category: d.id, text, english, kind: "unclear", tier: d.tier });
+      // The client's own vague words matter to them, so they rank one step higher than a gap of the same kind.
+      out.push({ id: `q-${d.id}`, category: d.id, text, english, kind: "unclear", tier: Math.max(1, d.tier - 1) as 1 | 2 | 3 });
     } else if (!hasConfirmed && isRequired(d.id, type)) {
       out.push({
         id: `q-${d.id}`,

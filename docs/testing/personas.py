@@ -10,6 +10,7 @@ Usage: python3 personas.py BASE_URL AXE_JS_PATH OUT_DIR
 """
 
 import json
+import re
 import sys
 import time
 
@@ -114,14 +115,16 @@ def checks_for(pid, pg, ctx):
         check("“launching in March” is unclear timing, not a confirmed date", any(i["label"] == "unclear" for i in find("deadline")) and not find("deadline", "confirmed"), str(find("deadline")))
         check("“SEO-friendly” is flagged as vague", any("SEO" in (i["quote"] or "") for i in items() if i["label"] == "unclear"))
         check("“fast” is flagged as vague", any((i["quote"] or "").lower() == "fast" for i in items() if i["label"] == "unclear"), "")
-        # Correct something: confirm platforms after a call.
-        card = pg.locator("li", has=pg.locator("p", has_text="Platforms and devices")).filter(has=pg.locator("select")).first
+        check("Product reviews and subscriptions are recognised as features", {"Reviews / testimonials", "Subscriptions"} <= {i["statement"].split(": ")[-1] for i in find("features", "confirmed")} or len(find("features", "confirmed")) >= 2, str(find("features")))
+        check("It is checked as an online store (payments and delivery asked)", pg.locator("[role=radio][aria-checked=true]", has_text="Online store").count() == 1 and bool(find("payments")) and bool(find("shipping")))
+        # Correct something: confirm payments after a call.
+        card = pg.locator("li", has=pg.locator("p", has_text=re.compile(r"Payments$"))).filter(has=pg.locator("select")).first
         card.locator("select").select_option("confirmed")
-        pg.fill("input[aria-label='Edit this point']", "Mobile-first, works on desktop too (agreed on call)")
+        pg.fill("input[aria-label='Edit this point']", "UPI and cards through Razorpay (agreed on call)")
         pg.click("button:has-text('Save')")
         tab("Brief")
-        val = pg.locator("textarea[aria-label='Platforms and devices in the brief']").input_value()
-        check("His correction flows into the brief", "Mobile-first" in val, val)
+        val = pg.locator("textarea[aria-label='Payments in the brief']").input_value()
+        check("His correction flows into the brief", "Razorpay" in val, val)
         pg.click("text=Copy as Markdown")
         md = clip()
         check("Markdown copy has a table and the quoted request", "| Decision | Detail |" in md and "> Hi team," in md)

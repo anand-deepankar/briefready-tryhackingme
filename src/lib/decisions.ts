@@ -10,6 +10,8 @@ export interface Decision {
   tier: 1 | 2 | 3;
   /** Asked when nothing in the request covers this decision. */
   question: Phrased;
+  /** Asked after quoting a vague word, when the missing-point question wouldn't fit (e.g. “fast” is not about the domain). */
+  clarify?: Phrased;
   /** Short description used in the AI prompt. */
   hint: string;
 }
@@ -127,6 +129,12 @@ const BASE: Record<CategoryId, Decision> = {
       en: "Do you already have a domain name, hosting or any existing system this must connect to?",
       hinglish: "Kya aapke paas pehle se domain, hosting ya koi system hai jisse ise connect karna hai?",
       hi: "क्या आपके पास पहले से डोमेन, होस्टिंग या कोई सिस्टम है जिससे इसे जोड़ना है?",
+    },
+    clarify: {
+      en: "What should that mean in practice, and how will we check it? For example, pages open in under 3 seconds on a phone, or the site shows up on Google for your business name.",
+      hinglish:
+        "Iska practically kya matlab hai, aur hum kaise check karenge? Jaise phone par page 3 second mein khule, ya Google par aapke business ke naam se site dikhe.",
+      hi: "इसका असल में क्या मतलब है, और हम इसे कैसे जाँचेंगे? जैसे फ़ोन पर पेज 3 सेकंड में खुले, या Google पर आपके बिज़नेस के नाम से साइट दिखे।",
     },
   },
   done: {
@@ -543,7 +551,8 @@ export function missingQuestionFor(id: CategoryId, type: ProjectType = "website"
 
 /** "You mentioned “quickly”. What date does this need to be ready…?" in the chosen language. */
 export function unclearQuestionFor(id: CategoryId, terms: string[], type: ProjectType = "website", lang: Lang = "en"): string {
-  return `${MENTIONED[lang](joinTerms(terms, lang))} ${missingQuestionFor(id, type, lang)}`;
+  const d = decisionFor(id, type);
+  return `${MENTIONED[lang](joinTerms(terms, lang))} ${(d.clarify ?? d.question)[lang]}`;
 }
 
 export const LANG_LABEL: Record<Lang, string> = { en: "English", hinglish: "Hinglish", hi: "हिन्दी" };
