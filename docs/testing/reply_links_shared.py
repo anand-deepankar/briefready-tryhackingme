@@ -100,5 +100,32 @@ r = requests.post(f"{A}/api/analyse", json={"kind": "reply", "text": "Budget is 
 items = r.json().get("result", {}).get("items", [])
 check("A pasted reply is checked and never saved to the history", r.status_code == 200 and "entryId" not in r.json() and any(i["category"] == "budget" for i in items), r.text[:200])
 
+# The owner's saved project keeps its replies and pending answers
+r = requests.post(f"{A}/api/owner", json={"password": "test-owner-pass"}, headers=ip("10.1.0.70"))
+cookie = r.headers.get("set-cookie", "").split(";")[0]
+r = requests.post(f"{A}/api/analyse", json={"text": "Need a website for my salon. Budget 20k.", "save": True}, headers=ip("10.1.0.70", Cookie=cookie))
+entry = r.json()["entryId"]
+res = r.json()["result"]
+long_reply = "Q: What is your budget?\nA: " + ("We discussed this at length. " * 200)
+edits = {
+    "items": res["items"],
+    "briefEdits": {},
+    "checklist": {"edits": {}, "done": {}, "removed": [], "custom": []},
+    "questions": {"edits": {}, "removed": [], "custom": [], "order": None},
+    "progress": {"dueAt": None},
+    "projectType": None,
+    "questionLang": None,
+    "replies": [{"id": "link-abc", "via": "link", "at": 1, "text": long_reply[:6000]}],
+    "pendingProposals": [{"key": "link-abc:budget:x1", "replyId": "link-abc", "category": "budget", "label": "confirmed", "statement": "Budget: ₹25,000", "quote": "25k", "reason": "Answered clearly in the client’s reply.", "question": "What is your budget?"}],
+    "handledProposals": ["link-abc:deadline:y2"],
+    "replyLink": {"id": "0123456789abcdef", "createdAt": 1, "questions": 7},
+}
+r = requests.put(f"{A}/api/requests/{entry}", json=edits, headers=ip("10.1.0.70", Cookie=cookie))
+check("The owner's autosave accepts replies and pending answers", r.status_code == 200, r.text[:200])
+got = requests.get(f"{B}/api/requests/{entry}", headers=ip("10.1.0.70", Cookie=cookie)).json()["entry"]["session"]
+check("They are kept with the saved project", got.get("pendingProposals", [{}])[0].get("statement") == "Budget: ₹25,000" and got.get("replyLink", {}).get("id") == "0123456789abcdef")
+pub = requests.get(f"{B}/api/requests/{entry}", headers=ip("10.1.0.71")).json()["entry"]["session"]
+check("Viewers of the shared history never see the client's raw replies or the link", not any(k in pub for k in ("replies", "pendingProposals", "handledProposals", "replyLink")) and "items" in pub)
+
 print("\n".join(R))
 print(sum(x.startswith("PASS") for x in R), "/", len(R))

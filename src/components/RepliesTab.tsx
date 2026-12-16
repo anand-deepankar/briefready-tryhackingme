@@ -130,7 +130,7 @@ export function useAnswerLink({
           if (manual) announce("No answers yet.");
           return;
         }
-        const reply: ClientReply = { id: `link-${v.id}`, via: "link", at: v.answeredAt ?? Date.now(), text: answersAsText(qa, v.note) };
+        const reply: ClientReply = { id: `link-${v.id}`, via: "link", at: v.answeredAt ?? Date.now(), text: answersAsText(qa, v.note).slice(0, MAX_REPLY_CHARS) };
         const type = typeOf(current);
         const proposals = [...proposalsFromAnswers(qa, type, reply.id), ...proposalsFromNote(v.note, reply.id)];
         const { added } = withReply(current, reply, proposals);

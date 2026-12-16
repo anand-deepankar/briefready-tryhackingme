@@ -14,7 +14,15 @@ export async function GET(_request: Request, { params }: Ctx) {
   if (!ID_PATTERN.test(id)) return notFound();
   const entry = await getEntry(id);
   if (!entry) return notFound();
-  return Response.json({ entry, owner: await isOwner() }, { headers: { "Cache-Control": "no-store" } });
+  const owner = await isOwner();
+  if (owner) return Response.json({ entry, owner }, { headers: { "Cache-Control": "no-store" } });
+  // Viewers see the review, never the client's raw replies, pending answers or the answer link.
+  const { replies, pendingProposals, handledProposals, replyLink, ...session } = entry.session;
+  void replies;
+  void pendingProposals;
+  void handledProposals;
+  void replyLink;
+  return Response.json({ entry: { ...entry, session }, owner }, { headers: { "Cache-Control": "no-store" } });
 }
 
 /** Owner only: save changes to a saved request's review, brief, checklist or questions. */
