@@ -252,6 +252,23 @@ body::before {
     background: var(--color-ivory-50);
   }
 
+  /* Writing field on ivory paper (the client's answer page). */
+  .field-paper {
+    color: var(--color-ink);
+    background: rgb(255 255 255 / 0.75);
+    border: 1px solid rgb(156 116 40 / 0.4);
+    border-radius: 0.7rem;
+  }
+  .field-paper::placeholder {
+    color: rgb(107 81 68 / 0.6);
+  }
+  .field-paper:focus {
+    outline: none;
+    background: #fff;
+    border-color: var(--color-gold-600);
+    box-shadow: 0 0 0 3px rgb(216 180 99 / 0.35);
+  }
+
   .gold-text {
     background: linear-gradient(180deg, #fbefcf 0%, #e8c97a 45%, #c9a04e 70%, #e2c27a 100%);
     -webkit-background-clip: text;

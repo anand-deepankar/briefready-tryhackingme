@@ -209,6 +209,7 @@ export function QuestionsTab({
   onMove,
   onAdd,
   announce,
+  onGetAnswers,
 }: {
   rows: QuestionRow[];
   projectType: ProjectType;
@@ -222,6 +223,8 @@ export function QuestionsTab({
   onMove: (id: string, dir: -1 | 1) => void;
   onAdd: (text: string) => void;
   announce: (msg: string) => void;
+  /** Opens the Replies tab (editors only). */
+  onGetAnswers?: () => void;
 }) {
   const [showAll, setShowAll] = useState(false);
   const [newText, setNewText] = useState("");
@@ -236,6 +239,11 @@ export function QuestionsTab({
         <div className="flex flex-wrap gap-2">
           <CopyButton variant="gold" label="Copy as email" getText={() => questionsAsEmail(texts(), lang)} onCopied={announce} />
           <CopyButton label="Copy as chat message" getText={() => questionsAsChat(texts(), lang)} onCopied={announce} />
+          {onGetAnswers && rows.length > 0 && (
+            <button type="button" className="btn-glass text-sm" onClick={onGetAnswers}>
+              Send as answer link
+            </button>
+          )}
         </div>
       </div>
       <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">

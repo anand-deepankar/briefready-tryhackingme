@@ -5,6 +5,7 @@ import type { HistoryEntry, StorageMode } from "@/lib/history";
 import { MAX_REQUEST_CHARS } from "@/lib/limits";
 import { SAMPLES } from "@/lib/samples";
 import {
+  acceptProposals,
   clearLocal,
   deriveBrief,
   deriveChecklist,
@@ -14,6 +15,7 @@ import {
   loadLocal,
   progressOf,
   newSession,
+  rejectProposals,
   saveLocal,
   typeOf,
   withProjectType,
@@ -28,10 +30,12 @@ import { ProjectSketch } from "./ProjectSketch";
 import { ProjectTypePicker } from "./ProjectTypePicker";
 import { OriginalText } from "./OriginalText";
 import { BriefTab, ChecklistTab, QuestionsTab } from "./OutputTabs";
+import { RepliesTab, useAnswerLink } from "./RepliesTab";
 import { ReviewTab } from "./ReviewTab";
 import { LabelBadge } from "./ui";
+import { decisionFor } from "@/lib/decisions";
 
-type Tab = "review" | "brief" | "checklist" | "questions";
+type Tab = "review" | "brief" | "checklist" | "questions" | "replies";
 
 export function BriefReadyApp() {
   const [draft, setDraft] = useState("");
@@ -102,6 +106,7 @@ export function BriefReadyApp() {
       setSaveState("saving");
       try {
         const { items, briefEdits, checklist, questions, progress, projectType, questionLang } = session;
+        const { replies, pendingProposals, handledProposals, replyLink } = session;
         const res = await fetch(`/api/requests/${entryId}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -113,6 +118,10 @@ export function BriefReadyApp() {
             progress: progress ?? { dueAt: null },
             projectType: projectType ?? null,
             questionLang: questionLang ?? null,
+            replies: replies ?? [],
+            pendingProposals: pendingProposals ?? [],
+            handledProposals: handledProposals ?? [],
+            replyLink: replyLink ?? null,
           }),
         });
         setSaveState(res.ok ? "saved" : "error");
@@ -199,6 +208,29 @@ export function BriefReadyApp() {
     dirty.current = true;
     setSession((s) => (s ? fn(s) : s));
   }, []);
+
+  const answerLink = useAnswerLink({
+    session,
+    update,
+    enabled: Boolean(session) && !readOnly,
+    ownerSignedIn: isOwner,
+    announce,
+  });
+
+  const acceptReply = useCallback(
+    (keys: string[]) => {
+      if (!session) return;
+      const accepted = (session.pendingProposals ?? []).filter((p) => keys.includes(p.key));
+      update((s) => acceptProposals(s, keys));
+      const names = [...new Set(accepted.map((p) => decisionFor(p.category, typeOf(session)).label))];
+      announce(
+        accepted.length === 1
+          ? `${names[0]} updated from the client’s reply. Brief, checklist and questions updated.`
+          : `${accepted.length} answers accepted. Brief, checklist and questions updated.`,
+      );
+    },
+    [session, update, announce],
+  );
 
   async function openEntry(id: string) {
     try {
@@ -379,6 +411,7 @@ export function BriefReadyApp() {
     { id: "brief", label: "Brief" },
     { id: "checklist", label: "Checklist" },
     { id: "questions", label: "Questions", count: Math.min(questions.length, 7) },
+    ...(readOnly ? [] : [{ id: "replies" as const, label: "Replies", count: (session.pendingProposals ?? []).length || undefined }]),
   ];
 
   const historyNote = readOnly
@@ -614,6 +647,24 @@ export function BriefReadyApp() {
                     questions: { ...s.questions, custom: [...s.questions.custom, { id: newId("q"), text }] },
                   }))
                 }
+                onGetAnswers={readOnly ? undefined : () => setTab("replies")}
+              />
+            )}
+            {tab === "replies" && !readOnly && (
+              <RepliesTab
+                session={session}
+                questions={questions}
+                lang={langOf(session)}
+                noun={deliverableNoun(session)}
+                status={answerLink.status}
+                onCheck={() => void answerLink.check(true)}
+                update={update}
+                onAccept={acceptReply}
+                onReject={(keys) => {
+                  update((s) => rejectProposals(s, keys));
+                  announce(keys.length === 1 ? "Answer rejected. Nothing in the review changed." : "Answers rejected. Nothing in the review changed.");
+                }}
+                announce={announce}
               />
             )}
           </div>
