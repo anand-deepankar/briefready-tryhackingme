@@ -250,6 +250,24 @@ with sync_playwright() as p:
     check("…and clears once they're handled", not pg.title().startswith("("), pg.title())
     pg.screenshot(path=f"{OUT}/replies.png", full_page=False)
 
+    # --- Light theme
+    lp = ctx.new_page()
+    lp.on("pageerror", lambda e: errors.append("light: " + str(e)))
+    lp.goto(BASE + "/")
+    lp.wait_for_selector("#tab-review")
+    lp.click("button[aria-label='Switch to the light theme']")
+    check("The theme switch turns on the light theme", lp.evaluate("document.documentElement.dataset.theme") == "light")
+    lp.reload()
+    lp.wait_for_selector("#tab-review")
+    check("…and it's remembered, applied before the page paints", lp.evaluate("document.documentElement.dataset.theme") == "light")
+    lp.wait_for_timeout(1200)
+    axe(lp, "review, light theme")
+    lp.click("#tab-quote")
+    axe(lp, "Quote tab, light theme")
+    lp.screenshot(path=f"{OUT}/light.png")
+    lp.click("button[aria-label='Switch to the dark theme']")
+    check("…and back to dark", lp.evaluate("document.documentElement.dataset.theme") is None)
+
     check("No page errors", not errors, "; ".join(errors)[:300])
     b.close()
 

@@ -119,13 +119,17 @@ edits = {
     "pendingProposals": [{"key": "link-abc:budget:x1", "replyId": "link-abc", "category": "budget", "label": "confirmed", "statement": "Budget: ₹25,000", "quote": "25k", "reason": "Answered clearly in the client’s reply.", "question": "What is your budget?"}],
     "handledProposals": ["link-abc:deadline:y2"],
     "replyLink": {"id": "0123456789abcdef", "createdAt": 1, "questions": 7},
+    "quote": {"lines": [{"id": "ql1", "text": "Website", "qty": 1, "rate": 20000, "from": None}], "gst": True, "notes": "50% upfront"},
+    "changes": [{"at": 1, "category": "budget", "label": "Budget", "from": "To be confirmed", "to": "Budget: ₹25,000", "via": "reply"}],
 }
 r = requests.put(f"{A}/api/requests/{entry}", json=edits, headers=ip("10.1.0.70", Cookie=cookie))
 check("The owner's autosave accepts replies and pending answers", r.status_code == 200, r.text[:200])
 got = requests.get(f"{B}/api/requests/{entry}", headers=ip("10.1.0.70", Cookie=cookie)).json()["entry"]["session"]
 check("They are kept with the saved project", got.get("pendingProposals", [{}])[0].get("statement") == "Budget: ₹25,000" and got.get("replyLink", {}).get("id") == "0123456789abcdef")
 pub = requests.get(f"{B}/api/requests/{entry}", headers=ip("10.1.0.71")).json()["entry"]["session"]
-check("Viewers of the shared history never see the client's raw replies or the link", not any(k in pub for k in ("replies", "pendingProposals", "handledProposals", "replyLink")) and "items" in pub)
+check("Viewers of the shared history never see the client's raw replies, the link or the quote", not any(k in pub for k in ("replies", "pendingProposals", "handledProposals", "replyLink", "quote")) and "items" in pub)
+check("…but they do see what changed in the brief", pub.get("changes", [{}])[0].get("to") == "Budget: ₹25,000")
+check("The owner keeps the quote", got.get("quote", {}).get("lines", [{}])[0].get("rate") == 20000)
 
 print("\n".join(R))
 print(sum(x.startswith("PASS") for x in R), "/", len(R))
