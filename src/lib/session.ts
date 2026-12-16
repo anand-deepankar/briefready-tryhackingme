@@ -8,6 +8,8 @@ import {
 } from "./compose";
 import { PROJECT_MAPS } from "./decisions";
 import { maskContacts } from "./privacy";
+import { appendChanges, diffBrief, type BriefChange } from "./changes";
+import type { Quote } from "./quote";
 import { acceptIntoItems, freshProposals, type ClientReply, type Proposal } from "./reply";
 import { applyCoverage } from "./verify";
 import type { AnalysisResult, CategoryId, Lang, ProjectType, ReviewItem } from "./types";
@@ -43,6 +45,17 @@ export interface Session {
   handledProposals?: string[];
   /** The private answer link sent to the client, if any. Its keys stay in this browser only. */
   replyLink?: ReplyLinkRef | null;
+  /** The freelancer's quote, built from the confirmed scope. Private to whoever is editing. */
+  quote?: Quote | null;
+  /** What changed in the brief, when and why. */
+  changes?: BriefChange[];
+}
+
+/** Adds what changed in the brief between two states of a session to its history. */
+export function recordChanges(prev: Session, next: Session, at = Date.now()): Session {
+  if (prev.items === next.items && typeOf(prev) === typeOf(next)) return next;
+  const changes = diffBrief({ items: prev.items, type: typeOf(prev) }, { items: next.items, type: typeOf(next) }, at);
+  return changes.length ? { ...next, changes: appendChanges(next.changes, changes) } : next;
 }
 
 export interface ReplyLinkRef {

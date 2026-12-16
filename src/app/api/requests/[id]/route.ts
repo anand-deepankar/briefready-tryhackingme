@@ -16,12 +16,13 @@ export async function GET(_request: Request, { params }: Ctx) {
   if (!entry) return notFound();
   const owner = await isOwner();
   if (owner) return Response.json({ entry, owner }, { headers: { "Cache-Control": "no-store" } });
-  // Viewers see the review, never the client's raw replies, pending answers or the answer link.
-  const { replies, pendingProposals, handledProposals, replyLink, ...session } = entry.session;
+  // Viewers see the review, never the client's raw replies, pending answers, the answer link or the quote.
+  const { replies, pendingProposals, handledProposals, replyLink, quote, ...session } = entry.session;
   void replies;
   void pendingProposals;
   void handledProposals;
   void replyLink;
+  void quote;
   return Response.json({ entry: { ...entry, session }, owner }, { headers: { "Cache-Control": "no-store" } });
 }
 

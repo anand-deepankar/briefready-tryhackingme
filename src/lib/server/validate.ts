@@ -34,6 +34,23 @@ const Proposal = z.object({
 
 const Reply = z.object({ id: str(60), via: z.enum(["link", "paste"]), at: z.number().int().min(0), text: str(8000) });
 
+const QuoteLine = z.object({
+  id: str(60),
+  text: str(300),
+  qty: z.number().min(0).max(100_000),
+  rate: z.number().min(0).max(1_000_000_000).nullable(),
+  from: str(60).nullable(),
+});
+
+const Change = z.object({
+  at: z.number().int().min(0),
+  category: z.enum(CATEGORY_IDS).nullable(),
+  label: str(120),
+  from: str(3000),
+  to: str(3000),
+  via: z.enum(["reply", "you", "type"]),
+});
+
 /** The parts of a session the owner may change. The analysed request itself is kept from the server copy. */
 export const SessionEdits = z.object({
   items: z.array(Item).max(80),
@@ -62,6 +79,11 @@ export const SessionEdits = z.object({
     .object({ id: str(40), createdAt: z.number().int().min(0), questions: z.number().int().min(0).max(40) })
     .nullable()
     .optional(),
+  quote: z
+    .object({ lines: z.array(QuoteLine).max(40), gst: z.boolean(), notes: str(2000) })
+    .nullable()
+    .optional(),
+  changes: z.array(Change).max(100).optional(),
 });
 
 export function clientIp(request: Request): string {
