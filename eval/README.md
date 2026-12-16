@@ -57,3 +57,30 @@ A decision's result is Confirmed if any point for it is confirmed, otherwise Unc
 - 12 requests is small. These numbers show direction, not precision.
 - The AI run used the live site on Groq's free tier, which switches from `gpt-oss-120b` to `gpt-oss-20b` when the first model's rate limit is hit. This run didn't record which model answered each request, so the AI column is a mix of the two. Model output also varies between runs.
 - The same 12 requests were used to find problems, so fixes made because of them will look better on this set than on new requests. A fresh set is needed before claiming an improvement.
+
+## Round 3: a held-out set for project types and Hindi (17 December 2026)
+
+[`labelled-v2.json`](labelled-v2.json) is a new set of 12 invented requests, written and labelled **before** the app was run on it: 3 websites, 3 online stores, 3 apps and 3 design jobs, with 4 each in English, Hinglish and Hindi (Devanagari). Each request is labelled only for the decisions its project type needs (website 12, store 14, app 15, design 10: 153 labels), plus its project type and language. Run it with `EVAL_SET=v2 npm run eval`.
+
+Rules-only mode (no AI), so the numbers are a floor:
+
+| Measure | First run (held out) | After fixes |
+|---|---|---|
+| Label accuracy, all three labels | **88.2%** | 96.7% |
+| Missing decisions caught (recall) | **98.5%** | 98.5% |
+| Marked Missing that really were missing | **80.7%** | 94.4% |
+| Vague decisions marked Unclear | **81.3%** | 87.5% |
+| Confirmed that really were confirmed | **100%** | 100% |
+| Vague phrases caught | **84.2%** | 100% |
+| Project type detected | **100%** | 100% |
+| Language detected | **100%** | 100% |
+| Never-mentioned decisions marked Confirmed | **0** | 0 |
+| Quotes not found in the request | **0** | 0 |
+
+**The first run is the honest number.** It's the only one measured on requests the rules had never seen. The misses were mostly ways of saying things the rules didn't know yet: shipping ("ship across India through Shiprocket", "delivery sirf Surat mein", "घर पर डिलीवरी"), content ("I'll write the text myself", "भेज दूँगी" with a chandrabindu), page lists ("home, services, about me and contact pages"), colour schemes ("रंग नीला और सफ़ेद", "colours like our logo") as a style decision, "कॉपीराइट" for usage rights, a staff dashboard as an admin panel, and "calm", "warm" and "इस महीने के आख़िर तक" as vague. We added each as a general rule with unit tests (including cases that must **not** match, such as "black and white photos" and "mobile app"). The "after fixes" column is now tuned on this set, so it's optimistic, the same caveat as above.
+
+The same fixes also lifted the original set in rules-only mode to **94.4%** label accuracy, 100% missing recall and 100% vague recall ([`results-rules.json`](results-rules.json)).
+
+**Still wrong after the fixes:** "100 se zyada sarees" and "लोगो और विज़िटिंग कार्ड" aren't read as sizes; "Print ke liye high quality file" isn't flagged as an unclear file format; "simple website" is filed as style, where we labelled it a vague size. The AI path handles these better, but it hasn't been measured on this set yet because the live site runs on Groq's free tier.
+
+Results: [`results-v2-rules-first-run.json`](results-v2-rules-first-run.json) (held out) and [`results-v2-rules.json`](results-v2-rules.json) (after fixes).

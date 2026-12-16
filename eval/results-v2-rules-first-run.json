@@ -1,0 +1,1124 @@
+{
+  "ranAt": "2026-12-16T19:40:16.029Z",
+  "mode": "rules",
+  "model": null,
+  "scores": {
+    "requests": 12,
+    "decisions": 153,
+    "accuracy": 88.2,
+    "confusion": {
+      "C": {
+        "C": 55,
+        "U": 1,
+        "M": 13
+      },
+      "U": {
+        "C": 0,
+        "U": 13,
+        "M": 3
+      },
+      "M": {
+        "C": 0,
+        "U": 1,
+        "M": 67
+      }
+    },
+    "missingRecall": 98.5,
+    "missingPrecision": 80.7,
+    "unclearRecall": 81.3,
+    "confirmedPrecision": 100,
+    "confirmedButMissing": 0,
+    "confirmedButUnclear": 0,
+    "vagueRecall": 84.2,
+    "vagueMissed": [
+      "physio-website: “calm”",
+      "cafe-logo: “warm”",
+      "company-identity-hindi: “इस महीने के आख़िर तक”"
+    ],
+    "quotesNotInText": 0,
+    "typeAccuracy": 100,
+    "languageAccuracy": 100,
+    "typeMisses": [],
+    "perRequest": [
+      {
+        "id": "physio-website",
+        "total": 12,
+        "correct": 9,
+        "wrong": [
+          {
+            "decision": "size",
+            "expected": "C",
+            "got": "M"
+          },
+          {
+            "decision": "content",
+            "expected": "C",
+            "got": "M"
+          },
+          {
+            "decision": "style",
+            "expected": "U",
+            "got": "M"
+          }
+        ]
+      },
+      {
+        "id": "ca-office-hinglish",
+        "total": 12,
+        "correct": 9,
+        "wrong": [
+          {
+            "decision": "size",
+            "expected": "U",
+            "got": "M"
+          },
+          {
+            "decision": "style",
+            "expected": "M",
+            "got": "U"
+          },
+          {
+            "decision": "platforms",
+            "expected": "C",
+            "got": "M"
+          }
+        ]
+      },
+      {
+        "id": "yoga-hindi",
+        "total": 12,
+        "correct": 11,
+        "wrong": [
+          {
+            "decision": "content",
+            "expected": "C",
+            "got": "M"
+          }
+        ]
+      },
+      {
+        "id": "wallets-store",
+        "total": 14,
+        "correct": 12,
+        "wrong": [
+          {
+            "decision": "content",
+            "expected": "C",
+            "got": "M"
+          },
+          {
+            "decision": "shipping",
+            "expected": "C",
+            "got": "M"
+          }
+        ]
+      },
+      {
+        "id": "saree-store-hinglish",
+        "total": 14,
+        "correct": 12,
+        "wrong": [
+          {
+            "decision": "size",
+            "expected": "C",
+            "got": "M"
+          },
+          {
+            "decision": "shipping",
+            "expected": "C",
+            "got": "M"
+          }
+        ]
+      },
+      {
+        "id": "sweets-store-hindi",
+        "total": 14,
+        "correct": 13,
+        "wrong": [
+          {
+            "decision": "shipping",
+            "expected": "C",
+            "got": "M"
+          }
+        ]
+      },
+      {
+        "id": "gym-app",
+        "total": 15,
+        "correct": 14,
+        "wrong": [
+          {
+            "decision": "admin",
+            "expected": "C",
+            "got": "M"
+          }
+        ]
+      },
+      {
+        "id": "tuition-app-hinglish",
+        "total": 15,
+        "correct": 15,
+        "wrong": []
+      },
+      {
+        "id": "grocery-app-hindi",
+        "total": 15,
+        "correct": 15,
+        "wrong": []
+      },
+      {
+        "id": "cafe-logo",
+        "total": 10,
+        "correct": 10,
+        "wrong": []
+      },
+      {
+        "id": "menu-card-hinglish",
+        "total": 10,
+        "correct": 8,
+        "wrong": [
+          {
+            "decision": "style",
+            "expected": "C",
+            "got": "U"
+          },
+          {
+            "decision": "formats",
+            "expected": "U",
+            "got": "M"
+          }
+        ]
+      },
+      {
+        "id": "company-identity-hindi",
+        "total": 10,
+        "correct": 7,
+        "wrong": [
+          {
+            "decision": "size",
+            "expected": "C",
+            "got": "M"
+          },
+          {
+            "decision": "style",
+            "expected": "C",
+            "got": "M"
+          },
+          {
+            "decision": "usage_rights",
+            "expected": "C",
+            "got": "M"
+          }
+        ]
+      }
+    ]
+  },
+  "outputs": [
+    {
+      "id": "physio-website",
+      "analysedText": "Hello, I'm a physiotherapist opening a clinic in Indore. I need a website with home, services, about me and contact pages, plus online appointment booking. I want it to feel calm and trustworthy. My budget is ₹35,000 to ₹40,000 and I'd like it live before the clinic opens next month. I'll write the text myself.",
+      "items": [
+        {
+          "category": "deliverable",
+          "label": "confirmed",
+          "quote": "website"
+        },
+        {
+          "category": "features",
+          "label": "confirmed",
+          "quote": "appointment booking"
+        },
+        {
+          "category": "budget",
+          "label": "confirmed",
+          "quote": "₹35,000 to ₹40,000"
+        },
+        {
+          "category": "deadline",
+          "label": "unclear",
+          "quote": "next month"
+        },
+        {
+          "category": "size",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "content",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "style",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "platforms",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "responsibilities",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "technical",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "done",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "after_launch",
+          "label": "missing",
+          "quote": null
+        }
+      ],
+      "projectType": "website",
+      "language": "en"
+    },
+    {
+      "id": "ca-office-hinglish",
+      "analysedText": "Namaste! Hamara ek chhota sa CA office hai Lucknow mein. Ek simple website chahiye jisme services aur contact form ho. Mobile pe achhi dikhni chahiye. Budget 12-15 hazaar hai. Domain humare paas hai already. Jitni jaldi ho sake utna accha.",
+      "items": [
+        {
+          "category": "deliverable",
+          "label": "confirmed",
+          "quote": "website"
+        },
+        {
+          "category": "features",
+          "label": "confirmed",
+          "quote": "contact form"
+        },
+        {
+          "category": "budget",
+          "label": "confirmed",
+          "quote": "15 hazaar"
+        },
+        {
+          "category": "technical",
+          "label": "confirmed",
+          "quote": "Domain"
+        },
+        {
+          "category": "style",
+          "label": "unclear",
+          "quote": "simple"
+        },
+        {
+          "category": "deadline",
+          "label": "unclear",
+          "quote": "Jitni jaldi ho sake"
+        },
+        {
+          "category": "style",
+          "label": "unclear",
+          "quote": "accha"
+        },
+        {
+          "category": "size",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "content",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "platforms",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "responsibilities",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "done",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "after_launch",
+          "label": "missing",
+          "quote": null
+        }
+      ],
+      "projectType": "website",
+      "language": "hinglish"
+    },
+    {
+      "id": "yoga-hindi",
+      "analysedText": "नमस्ते, मेरी एक योग क्लास है जयपुर में। मुझे एक वेबसाइट चाहिए जिसमें क्लास का टाइमटेबल, फ़ीस और गैलरी हो। वेबसाइट सुंदर और आधुनिक दिखनी चाहिए। बजट लगभग 20 हज़ार है। 15 जनवरी 2027 तक तैयार चाहिए। फ़ोटो मैं भेज दूँगी।",
+      "items": [
+        {
+          "category": "deliverable",
+          "label": "confirmed",
+          "quote": "वेबसाइट"
+        },
+        {
+          "category": "features",
+          "label": "confirmed",
+          "quote": "गैलरी"
+        },
+        {
+          "category": "budget",
+          "label": "confirmed",
+          "quote": "बजट लगभग 20 हज़ार"
+        },
+        {
+          "category": "deadline",
+          "label": "confirmed",
+          "quote": "15 जनवरी 2027"
+        },
+        {
+          "category": "style",
+          "label": "unclear",
+          "quote": "सुंदर"
+        },
+        {
+          "category": "style",
+          "label": "unclear",
+          "quote": "आधुनिक"
+        },
+        {
+          "category": "size",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "content",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "platforms",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "responsibilities",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "technical",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "done",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "after_launch",
+          "label": "missing",
+          "quote": null
+        }
+      ],
+      "projectType": "website",
+      "language": "hi"
+    },
+    {
+      "id": "wallets-store",
+      "analysedText": "We sell handmade leather wallets on Instagram and want our own online store. Around 25 products to start. Customers should be able to pay by UPI and cards, and we ship across India through Shiprocket. We'd like a premium look. Budget ₹60,000. Need it ready by 1 February 2027. We'll provide product photos and descriptions.",
+      "items": [
+        {
+          "category": "deliverable",
+          "label": "confirmed",
+          "quote": "online store"
+        },
+        {
+          "category": "size",
+          "label": "confirmed",
+          "quote": "25 products"
+        },
+        {
+          "category": "payments",
+          "label": "confirmed",
+          "quote": "UPI"
+        },
+        {
+          "category": "budget",
+          "label": "confirmed",
+          "quote": "₹60,000"
+        },
+        {
+          "category": "deadline",
+          "label": "confirmed",
+          "quote": "1 February 2027"
+        },
+        {
+          "category": "style",
+          "label": "unclear",
+          "quote": "premium"
+        },
+        {
+          "category": "shipping",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "features",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "content",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "returns",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "responsibilities",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "technical",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "done",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "after_launch",
+          "label": "missing",
+          "quote": null
+        }
+      ],
+      "projectType": "store",
+      "language": "en"
+    },
+    {
+      "id": "saree-store-hinglish",
+      "analysedText": "Bhaiya mujhe apni saree shop ke liye online store banwana hai. Customers COD aur UPI se pay kar sakein. Delivery sirf Surat mein hogi abhi. 100 se zyada sarees hain. Budget thoda kam hai, 25 hazaar tak. Diwali se pehle chahiye. Return policy 7 din ki rakhni hai.",
+      "items": [
+        {
+          "category": "deliverable",
+          "label": "confirmed",
+          "quote": "online store"
+        },
+        {
+          "category": "payments",
+          "label": "confirmed",
+          "quote": "COD"
+        },
+        {
+          "category": "payments",
+          "label": "confirmed",
+          "quote": "UPI"
+        },
+        {
+          "category": "budget",
+          "label": "confirmed",
+          "quote": " 25 hazaar tak"
+        },
+        {
+          "category": "returns",
+          "label": "confirmed",
+          "quote": "Return policy"
+        },
+        {
+          "category": "deadline",
+          "label": "unclear",
+          "quote": "Diwali se pehle"
+        },
+        {
+          "category": "size",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "shipping",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "features",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "content",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "style",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "responsibilities",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "technical",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "done",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "after_launch",
+          "label": "missing",
+          "quote": null
+        }
+      ],
+      "projectType": "store",
+      "language": "hinglish"
+    },
+    {
+      "id": "sweets-store-hindi",
+      "analysedText": "हमें अपनी मिठाई की दुकान के लिए ऑनलाइन स्टोर चाहिए। लोग ऑर्डर करके घर पर डिलीवरी मँगा सकें। पेमेंट UPI से होगा। डिज़ाइन अच्छा और आकर्षक होना चाहिए। बजट 50 हज़ार है। अगले हफ़्ते तक शुरू करना है।",
+      "items": [
+        {
+          "category": "deliverable",
+          "label": "confirmed",
+          "quote": "ऑनलाइन स्टोर"
+        },
+        {
+          "category": "features",
+          "label": "confirmed",
+          "quote": "ऑर्डर"
+        },
+        {
+          "category": "payments",
+          "label": "confirmed",
+          "quote": "पेमेंट"
+        },
+        {
+          "category": "payments",
+          "label": "confirmed",
+          "quote": "UPI"
+        },
+        {
+          "category": "budget",
+          "label": "confirmed",
+          "quote": "बजट 50 हज़ार"
+        },
+        {
+          "category": "style",
+          "label": "unclear",
+          "quote": "अच्छा"
+        },
+        {
+          "category": "style",
+          "label": "unclear",
+          "quote": "आकर्षक"
+        },
+        {
+          "category": "deadline",
+          "label": "unclear",
+          "quote": "अगले हफ़्ते"
+        },
+        {
+          "category": "size",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "shipping",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "content",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "returns",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "responsibilities",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "technical",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "done",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "after_launch",
+          "label": "missing",
+          "quote": null
+        }
+      ],
+      "projectType": "store",
+      "language": "hi"
+    },
+    {
+      "id": "gym-app",
+      "analysedText": "We're a chain of 3 gyms in Hyderabad. We want a mobile app for members to book classes, see their membership and get reminders. Android and iOS. Members log in with their phone number. Our front desk needs a dashboard to manage classes. We have about ₹3–4 lakh. Ideally live in 3 months. It should be fast and easy to use.",
+      "items": [
+        {
+          "category": "deliverable",
+          "label": "confirmed",
+          "quote": "mobile app"
+        },
+        {
+          "category": "features",
+          "label": "confirmed",
+          "quote": "reminders"
+        },
+        {
+          "category": "platforms",
+          "label": "confirmed",
+          "quote": "Android and iOS"
+        },
+        {
+          "category": "accounts",
+          "label": "confirmed",
+          "quote": "log in"
+        },
+        {
+          "category": "deliverable",
+          "label": "confirmed",
+          "quote": "dashboard"
+        },
+        {
+          "category": "budget",
+          "label": "confirmed",
+          "quote": "about ₹3"
+        },
+        {
+          "category": "budget",
+          "label": "confirmed",
+          "quote": "4 lakh"
+        },
+        {
+          "category": "deadline",
+          "label": "confirmed",
+          "quote": "in 3 months"
+        },
+        {
+          "category": "technical",
+          "label": "unclear",
+          "quote": "fast"
+        },
+        {
+          "category": "style",
+          "label": "unclear",
+          "quote": "easy to use"
+        },
+        {
+          "category": "size",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "admin",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "content",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "app_store",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "responsibilities",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "done",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "after_launch",
+          "label": "missing",
+          "quote": null
+        }
+      ],
+      "projectType": "app",
+      "language": "en"
+    },
+    {
+      "id": "tuition-app-hinglish",
+      "analysedText": "Hum ek tuition centre chalate hain. Ek app chahiye jisme students apna homework aur test results dekh sakein, aur parents ko notification jaye. Android pe chahiye pehle. Login OTP se hona chahiye. Teachers ke liye admin panel bhi. Budget 1.5 lakh. Play Store pe hum hi daalenge, account humara hai. Do mahine mein ready ho jaye toh best.",
+      "items": [
+        {
+          "category": "deliverable",
+          "label": "confirmed",
+          "quote": "app"
+        },
+        {
+          "category": "features",
+          "label": "confirmed",
+          "quote": "notification"
+        },
+        {
+          "category": "platforms",
+          "label": "confirmed",
+          "quote": "Android"
+        },
+        {
+          "category": "accounts",
+          "label": "confirmed",
+          "quote": "Login"
+        },
+        {
+          "category": "admin",
+          "label": "confirmed",
+          "quote": "admin panel"
+        },
+        {
+          "category": "budget",
+          "label": "confirmed",
+          "quote": "Budget 1.5 lakh"
+        },
+        {
+          "category": "app_store",
+          "label": "confirmed",
+          "quote": "Play Store"
+        },
+        {
+          "category": "deadline",
+          "label": "confirmed",
+          "quote": "Do mahine mein"
+        },
+        {
+          "category": "size",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "content",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "style",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "responsibilities",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "technical",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "done",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "after_launch",
+          "label": "missing",
+          "quote": null
+        }
+      ],
+      "projectType": "app",
+      "language": "hinglish"
+    },
+    {
+      "id": "grocery-app-hindi",
+      "analysedText": "मुझे अपने किराना स्टोर के लिए एक ऐप चाहिए जिससे ग्राहक सामान ऑर्डर कर सकें और घर पर मँगा सकें। ऐप एंड्रॉयड और आईफ़ोन दोनों पर चले। ग्राहक मोबाइल नंबर से लॉगिन करें। बजट लगभग 2 लाख है। जल्दी चाहिए।",
+      "items": [
+        {
+          "category": "deliverable",
+          "label": "confirmed",
+          "quote": "ऐप"
+        },
+        {
+          "category": "features",
+          "label": "confirmed",
+          "quote": "ऑर्डर"
+        },
+        {
+          "category": "platforms",
+          "label": "confirmed",
+          "quote": "एंड्रॉयड"
+        },
+        {
+          "category": "accounts",
+          "label": "confirmed",
+          "quote": "लॉगिन"
+        },
+        {
+          "category": "budget",
+          "label": "confirmed",
+          "quote": "बजट लगभग 2 लाख"
+        },
+        {
+          "category": "deadline",
+          "label": "unclear",
+          "quote": "जल्दी"
+        },
+        {
+          "category": "size",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "admin",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "content",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "style",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "app_store",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "responsibilities",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "technical",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "done",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "after_launch",
+          "label": "missing",
+          "quote": null
+        }
+      ],
+      "projectType": "app",
+      "language": "hi"
+    },
+    {
+      "id": "cafe-logo",
+      "analysedText": "Need a logo for my new café, Brew Lane. Something minimal and warm. I want 3 concepts to choose from and 2 rounds of revisions. Final files in PNG, SVG and PDF. Budget ₹10,000. Need it within 2 weeks.",
+      "items": [
+        {
+          "category": "deliverable",
+          "label": "confirmed",
+          "quote": "logo"
+        },
+        {
+          "category": "size",
+          "label": "confirmed",
+          "quote": "3 concepts"
+        },
+        {
+          "category": "done",
+          "label": "confirmed",
+          "quote": "2 rounds of revisions"
+        },
+        {
+          "category": "formats",
+          "label": "confirmed",
+          "quote": "PNG, SVG and PDF"
+        },
+        {
+          "category": "budget",
+          "label": "confirmed",
+          "quote": "₹10,000"
+        },
+        {
+          "category": "deadline",
+          "label": "confirmed",
+          "quote": "within 2 weeks"
+        },
+        {
+          "category": "style",
+          "label": "unclear",
+          "quote": "minimal"
+        },
+        {
+          "category": "content",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "usage_rights",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "responsibilities",
+          "label": "missing",
+          "quote": null
+        }
+      ],
+      "projectType": "design",
+      "language": "en"
+    },
+    {
+      "id": "menu-card-hinglish",
+      "analysedText": "Mere restaurant ke liye menu card design karna hai, 4 pages ka. Colours humare logo wale hi rakhne hain, logo main bhej dunga. Print ke liye high quality file chahiye. Budget 5000. Kal tak chahiye urgent.",
+      "items": [
+        {
+          "category": "deliverable",
+          "label": "confirmed",
+          "quote": "menu card design"
+        },
+        {
+          "category": "size",
+          "label": "confirmed",
+          "quote": "4 pages"
+        },
+        {
+          "category": "deliverable",
+          "label": "confirmed",
+          "quote": "logo"
+        },
+        {
+          "category": "content",
+          "label": "confirmed",
+          "quote": "logo main bhej dunga"
+        },
+        {
+          "category": "budget",
+          "label": "confirmed",
+          "quote": "Budget 5000"
+        },
+        {
+          "category": "style",
+          "label": "unclear",
+          "quote": "high quality"
+        },
+        {
+          "category": "deadline",
+          "label": "unclear",
+          "quote": "Kal tak"
+        },
+        {
+          "category": "deadline",
+          "label": "unclear",
+          "quote": "urgent"
+        },
+        {
+          "category": "formats",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "usage_rights",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "responsibilities",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "done",
+          "label": "missing",
+          "quote": null
+        }
+      ],
+      "projectType": "design",
+      "language": "hinglish"
+    },
+    {
+      "id": "company-identity-hindi",
+      "analysedText": "हमारी नई कंपनी के लिए लोगो और विज़िटिंग कार्ड डिज़ाइन करवाना है। रंग नीला और सफ़ेद हो। लोगो का पूरा कॉपीराइट हमारा होगा। बजट 15 हज़ार। इस महीने के आख़िर तक चाहिए।",
+      "items": [
+        {
+          "category": "deliverable",
+          "label": "confirmed",
+          "quote": "लोगो"
+        },
+        {
+          "category": "budget",
+          "label": "confirmed",
+          "quote": "बजट 15 हज़ार"
+        },
+        {
+          "category": "deadline",
+          "label": "unclear",
+          "quote": "इस महीने"
+        },
+        {
+          "category": "size",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "style",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "content",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "formats",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "usage_rights",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "responsibilities",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "done",
+          "label": "missing",
+          "quote": null
+        }
+      ],
+      "projectType": "design",
+      "language": "hi"
+    }
+  ]
+}

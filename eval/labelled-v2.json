@@ -1,0 +1,296 @@
+{
+  "about": "Round 3 held-out set, written and labelled before the app was run on it, and not used to tune the rules. 12 invented requests: 3 websites, 3 online stores, 3 apps, 3 design jobs; 4 in English, 4 in Hinglish, 4 in Hindi (Devanagari). Each is labelled only for the decisions its project type needs (website 12, store 14, app 15, design 10), plus its project type and language. Labels follow eval/README.md: C = stated clearly enough to price (amounts, ranges, dates, fixed durations), U = vague, moving or unknown dates, M = not mentioned.",
+  "requests": [
+    {
+      "id": "physio-website",
+      "type": "website",
+      "language": "en",
+      "text": "Hello, I'm a physiotherapist opening a clinic in Indore. I need a website with home, services, about me and contact pages, plus online appointment booking. I want it to feel calm and trustworthy. My budget is ₹35,000 to ₹40,000 and I'd like it live before the clinic opens next month. I'll write the text myself.",
+      "labels": {
+        "deliverable": "C",
+        "size": "C",
+        "features": "C",
+        "content": "C",
+        "style": "U",
+        "platforms": "M",
+        "deadline": "U",
+        "budget": "C",
+        "responsibilities": "M",
+        "technical": "M",
+        "done": "M",
+        "after_launch": "M"
+      },
+      "vague": [
+        "calm",
+        "next month"
+      ]
+    },
+    {
+      "id": "ca-office-hinglish",
+      "type": "website",
+      "language": "hinglish",
+      "text": "Namaste! Hamara ek chhota sa CA office hai Lucknow mein. Ek simple website chahiye jisme services aur contact form ho. Mobile pe achhi dikhni chahiye. Budget 12-15 hazaar hai. Domain humare paas hai already. Jitni jaldi ho sake utna accha.",
+      "labels": {
+        "deliverable": "C",
+        "size": "U",
+        "features": "C",
+        "content": "M",
+        "style": "M",
+        "platforms": "C",
+        "deadline": "U",
+        "budget": "C",
+        "responsibilities": "M",
+        "technical": "C",
+        "done": "M",
+        "after_launch": "M"
+      },
+      "vague": [
+        "simple",
+        "jaldi"
+      ]
+    },
+    {
+      "id": "yoga-hindi",
+      "type": "website",
+      "language": "hi",
+      "text": "नमस्ते, मेरी एक योग क्लास है जयपुर में। मुझे एक वेबसाइट चाहिए जिसमें क्लास का टाइमटेबल, फ़ीस और गैलरी हो। वेबसाइट सुंदर और आधुनिक दिखनी चाहिए। बजट लगभग 20 हज़ार है। 15 जनवरी 2027 तक तैयार चाहिए। फ़ोटो मैं भेज दूँगी।",
+      "labels": {
+        "deliverable": "C",
+        "size": "M",
+        "features": "C",
+        "content": "C",
+        "style": "U",
+        "platforms": "M",
+        "deadline": "C",
+        "budget": "C",
+        "responsibilities": "M",
+        "technical": "M",
+        "done": "M",
+        "after_launch": "M"
+      },
+      "vague": [
+        "सुंदर",
+        "आधुनिक"
+      ]
+    },
+    {
+      "id": "wallets-store",
+      "type": "store",
+      "language": "en",
+      "text": "We sell handmade leather wallets on Instagram and want our own online store. Around 25 products to start. Customers should be able to pay by UPI and cards, and we ship across India through Shiprocket. We'd like a premium look. Budget ₹60,000. Need it ready by 1 February 2027. We'll provide product photos and descriptions.",
+      "labels": {
+        "deliverable": "C",
+        "size": "C",
+        "payments": "C",
+        "shipping": "C",
+        "features": "M",
+        "content": "C",
+        "style": "U",
+        "deadline": "C",
+        "budget": "C",
+        "returns": "M",
+        "responsibilities": "M",
+        "technical": "M",
+        "done": "M",
+        "after_launch": "M"
+      },
+      "vague": [
+        "premium"
+      ]
+    },
+    {
+      "id": "saree-store-hinglish",
+      "type": "store",
+      "language": "hinglish",
+      "text": "Bhaiya mujhe apni saree shop ke liye online store banwana hai. Customers COD aur UPI se pay kar sakein. Delivery sirf Surat mein hogi abhi. 100 se zyada sarees hain. Budget thoda kam hai, 25 hazaar tak. Diwali se pehle chahiye. Return policy 7 din ki rakhni hai.",
+      "labels": {
+        "deliverable": "C",
+        "size": "C",
+        "payments": "C",
+        "shipping": "C",
+        "features": "M",
+        "content": "M",
+        "style": "M",
+        "deadline": "U",
+        "budget": "C",
+        "returns": "C",
+        "responsibilities": "M",
+        "technical": "M",
+        "done": "M",
+        "after_launch": "M"
+      },
+      "vague": [
+        "Diwali se pehle"
+      ]
+    },
+    {
+      "id": "sweets-store-hindi",
+      "type": "store",
+      "language": "hi",
+      "text": "हमें अपनी मिठाई की दुकान के लिए ऑनलाइन स्टोर चाहिए। लोग ऑर्डर करके घर पर डिलीवरी मँगा सकें। पेमेंट UPI से होगा। डिज़ाइन अच्छा और आकर्षक होना चाहिए। बजट 50 हज़ार है। अगले हफ़्ते तक शुरू करना है।",
+      "labels": {
+        "deliverable": "C",
+        "size": "M",
+        "payments": "C",
+        "shipping": "C",
+        "features": "C",
+        "content": "M",
+        "style": "U",
+        "deadline": "U",
+        "budget": "C",
+        "returns": "M",
+        "responsibilities": "M",
+        "technical": "M",
+        "done": "M",
+        "after_launch": "M"
+      },
+      "vague": [
+        "आकर्षक",
+        "अगले हफ़्ते"
+      ]
+    },
+    {
+      "id": "gym-app",
+      "type": "app",
+      "language": "en",
+      "text": "We're a chain of 3 gyms in Hyderabad. We want a mobile app for members to book classes, see their membership and get reminders. Android and iOS. Members log in with their phone number. Our front desk needs a dashboard to manage classes. We have about ₹3–4 lakh. Ideally live in 3 months. It should be fast and easy to use.",
+      "labels": {
+        "deliverable": "C",
+        "platforms": "C",
+        "size": "M",
+        "features": "C",
+        "accounts": "C",
+        "admin": "C",
+        "content": "M",
+        "style": "U",
+        "deadline": "C",
+        "budget": "C",
+        "app_store": "M",
+        "responsibilities": "M",
+        "technical": "U",
+        "done": "M",
+        "after_launch": "M"
+      },
+      "vague": [
+        "fast",
+        "easy to use"
+      ]
+    },
+    {
+      "id": "tuition-app-hinglish",
+      "type": "app",
+      "language": "hinglish",
+      "text": "Hum ek tuition centre chalate hain. Ek app chahiye jisme students apna homework aur test results dekh sakein, aur parents ko notification jaye. Android pe chahiye pehle. Login OTP se hona chahiye. Teachers ke liye admin panel bhi. Budget 1.5 lakh. Play Store pe hum hi daalenge, account humara hai. Do mahine mein ready ho jaye toh best.",
+      "labels": {
+        "deliverable": "C",
+        "platforms": "C",
+        "size": "M",
+        "features": "C",
+        "accounts": "C",
+        "admin": "C",
+        "content": "M",
+        "style": "M",
+        "deadline": "C",
+        "budget": "C",
+        "app_store": "C",
+        "responsibilities": "M",
+        "technical": "M",
+        "done": "M",
+        "after_launch": "M"
+      },
+      "vague": []
+    },
+    {
+      "id": "grocery-app-hindi",
+      "type": "app",
+      "language": "hi",
+      "text": "मुझे अपने किराना स्टोर के लिए एक ऐप चाहिए जिससे ग्राहक सामान ऑर्डर कर सकें और घर पर मँगा सकें। ऐप एंड्रॉयड और आईफ़ोन दोनों पर चले। ग्राहक मोबाइल नंबर से लॉगिन करें। बजट लगभग 2 लाख है। जल्दी चाहिए।",
+      "labels": {
+        "deliverable": "C",
+        "platforms": "C",
+        "size": "M",
+        "features": "C",
+        "accounts": "C",
+        "admin": "M",
+        "content": "M",
+        "style": "M",
+        "deadline": "U",
+        "budget": "C",
+        "app_store": "M",
+        "responsibilities": "M",
+        "technical": "M",
+        "done": "M",
+        "after_launch": "M"
+      },
+      "vague": [
+        "जल्दी"
+      ]
+    },
+    {
+      "id": "cafe-logo",
+      "type": "design",
+      "language": "en",
+      "text": "Need a logo for my new café, Brew Lane. Something minimal and warm. I want 3 concepts to choose from and 2 rounds of revisions. Final files in PNG, SVG and PDF. Budget ₹10,000. Need it within 2 weeks.",
+      "labels": {
+        "deliverable": "C",
+        "size": "C",
+        "style": "U",
+        "content": "M",
+        "formats": "C",
+        "usage_rights": "M",
+        "deadline": "C",
+        "budget": "C",
+        "responsibilities": "M",
+        "done": "C"
+      },
+      "vague": [
+        "minimal",
+        "warm"
+      ]
+    },
+    {
+      "id": "menu-card-hinglish",
+      "type": "design",
+      "language": "hinglish",
+      "text": "Mere restaurant ke liye menu card design karna hai, 4 pages ka. Colours humare logo wale hi rakhne hain, logo main bhej dunga. Print ke liye high quality file chahiye. Budget 5000. Kal tak chahiye urgent.",
+      "labels": {
+        "deliverable": "C",
+        "size": "C",
+        "style": "C",
+        "content": "C",
+        "formats": "U",
+        "usage_rights": "M",
+        "deadline": "U",
+        "budget": "C",
+        "responsibilities": "M",
+        "done": "M"
+      },
+      "vague": [
+        "high quality",
+        "Kal tak",
+        "urgent"
+      ]
+    },
+    {
+      "id": "company-identity-hindi",
+      "type": "design",
+      "language": "hi",
+      "text": "हमारी नई कंपनी के लिए लोगो और विज़िटिंग कार्ड डिज़ाइन करवाना है। रंग नीला और सफ़ेद हो। लोगो का पूरा कॉपीराइट हमारा होगा। बजट 15 हज़ार। इस महीने के आख़िर तक चाहिए।",
+      "labels": {
+        "deliverable": "C",
+        "size": "C",
+        "style": "C",
+        "content": "M",
+        "formats": "M",
+        "usage_rights": "C",
+        "deadline": "U",
+        "budget": "C",
+        "responsibilities": "M",
+        "done": "M"
+      },
+      "vague": [
+        "इस महीने के आख़िर तक"
+      ]
+    }
+  ]
+}

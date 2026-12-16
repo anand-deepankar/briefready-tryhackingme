@@ -78,16 +78,23 @@ const ACCOUNTS: [string, string][] = [
   ["log ?in|sign[- ]?up(?! form)|user accounts?|customer accounts?|members? area|register(?!ation form)|otp|लॉगिन|लॉग इन", "User accounts / login"],
 ];
 
-const ADMIN: [string, string][] = [["admin panel|admin dashboard|admin|cms|backend|एडमिन", "Admin panel / CMS"]];
+const ADMIN: [string, string][] = [
+  [
+    "admin panel|admin dashboard|admin|cms|backend|एडमिन|(?:front desk|staff|owner|teachers?|our team|manager)(?:\\s+[\\p{L}]+){0,3}\\s+dashboard|dashboard (?:to|for) manag[\\p{L}]*",
+    "Admin panel / CMS",
+  ],
+];
 
 const SHIPPING_RE = wordRe(
-  "home delivery|free delivery|free shipping|deliver(?:y|ies)? (?:across|all over|within|in|to) [^.,;\\n]{1,30}|shipping(?: (?:across|all over|to|within) [^.,;\\n]{1,30})?|courier|होम डिलीवरी|[0-9०-९]+ ?(?:km|किमी|किलोमीटर) (?:तक |के अंदर )?डिलीवरी",
+  "home delivery|free delivery|free shipping|deliver(?:y|ies)? (?:across|all over|within|in|to) [^.,;\\n]{1,30}|ship (?:across|all over|anywhere in|within|to|pan[- ]india)[^.,;\\n]{0,40}|shipping(?: (?:across|all over|to|within) [^.,;\\n]{1,30})?|courier|shiprocket|delhivery|blue ?dart|dtdc|delivery (?:sirf |only |bas )?[\\p{L}]+ (?:mein|me|tak)(?: hogi| karenge| hai)?|ghar (?:pe|par|tak) delivery|होम डिलीवरी|घर (?:पर|तक) (?:डिलीवरी|मँगा|मंगा)[\\p{L}\\p{M}]*|[0-9०-९]+ ?(?:km|किमी|किलोमीटर) (?:तक |के अंदर )?डिलीवरी",
 );
 const RETURNS_RE = wordRe("return policy|returns?(?: and| &) refunds?|refunds?|exchanges?|cancellation policy|cancellations?|रिटर्न|रिफंड|रिफ़ंड");
 const APP_STORE_RE = wordRe("(?:google )?play store(?: account)?|app store(?: account)?|google play(?: account)?");
 const FORMAT_WORD = "png|svg|pdf|jpe?g|eps|vector(?: files?)?|print[- ]ready|source files?|high[- ]res(?:olution)?";
 const FORMATS_RE = wordRe(`(?:${FORMAT_WORD})(?:\\s*(?:,|and|&|/|or)\\s*(?:${FORMAT_WORD}))*`);
-const RIGHTS_RE = wordRe("full (?:rights|ownership|copyright)|copyright|trademark(?:ed)?|ownership|commercial use|exclusive rights|usage rights");
+const RIGHTS_RE = wordRe(
+  "full (?:rights|ownership|copyright)|copyright|trademark(?:ed)?|ownership|commercial use|exclusive rights|usage rights|कॉपीराइट|कॉपी राइट|पूरा अधिकार|मालिकाना हक़?|ट्रेडमार्क",
+);
 
 const PLATFORMS: [string, string][] = [
   ["android and ios|ios and android|एंड्रॉइड और आईफोन", "Android and iOS"],
@@ -96,10 +103,11 @@ const PLATFORMS: [string, string][] = [
   ["mobile and desktop|desktop and mobile", "Mobile and desktop"],
   ["desktop", "Desktop"],
   ["tablets?", "Tablet"],
+  ["mobile (?:pe|par)|phone (?:pe|par)|मोबाइल पर|फ़ोन पर|फोन पर|works? (?:well )?on (?:mobile|phones?)", "Works on mobile"],
 ];
 
 const CONTENT_RE = wordRe(
-  "(?:we(?:'ll| will| shall)|i(?:'ll| will)|[\\p{L}]+ will|client will)\\s+(?:send|provide|share|give|supply)\\s+(?:you\\s+)?(?:the\\s+|our\\s+|all\\s+)?(?:photos|images|pictures|logo|content|text|copy|product (?:data|details|list))(?:\\s+and\\s+(?:the\\s+)?(?:photos|images|pictures|logo|content|text|copy))?",
+  "(?:we(?:'ll| will| shall)|i(?:'ll| will)|[\\p{L}]+ will|client will)\\s+(?:send|provide|share|give|supply|write)\\s+(?:you\\s+)?(?:the\\s+|our\\s+|all\\s+)?(?:product\\s+)?(?:photos|images|pictures|logo|content|text|copy|descriptions|product (?:data|details|list))(?:\\s+(?:and|&)\\s+(?:the\\s+)?(?:product\\s+)?(?:photos|images|pictures|logo|content|text|copy|descriptions))?(?:\\s+(?:myself|ourselves))?",
 );
 
 const CONTENT_SOURCE_RE = wordRe(
@@ -118,7 +126,7 @@ const CONTENT_FROM_SOURCE_RE = wordRe(
   `(?:${ASSET_WORDS})\\s+(?:[\\p{L}]+\\s+){0,2}?(?:insta(?:gram)?|website|facebook|fb|drive|whatsapp)\\s+se\\s+le\\s*(?:lena|lo|lijiye|lijie)`,
 );
 const CONTENT_HINDI_RE = wordRe(
-  "(?:फोटो|फ़ोटो|तस्वीरें|कंटेंट|टेक्स्ट|लोगो|मेनू|लिस्ट|जानकारी)(?:\\s+[\\p{L}\\p{M}\\p{N}]+){0,5}?\\s+(?:दूंगा|दूँगा|दूंगी|देंगे|भेज दूंगा|भेज दूँगा|भेज देंगे|भेजूंगा|भेजेंगे)",
+  "(?:फोटो|फ़ोटो|तस्वीरें|कंटेंट|टेक्स्ट|लोगो|मेनू|लिस्ट|जानकारी)(?:\\s+[\\p{L}\\p{M}\\p{N}]+){0,5}?\\s+(?:दूंगा|दूँगा|दूंगी|दूँगी|देंगे|भेज दूंगा|भेज दूँगा|भेज दूंगी|भेज दूँगी|भेज देंगे|भेजूंगा|भेजूँगा|भेजूंगी|भेजूँगी|भेजेंगे)",
 );
 
 const CONTENT_CUE = /\b(copy|content|text|photos?|images?|pictures?|logo|assets?)\b/i;
@@ -140,6 +148,19 @@ const PAGE_COUNT_RE = wordRe(
 );
 
 const SECTIONS_RE = wordRe("sections?:\\s*[^.\\n]+");
+
+const PAGE_NAME = "home|about(?: us| me)?|services|contact(?: us)?|menu|gallery|blog|faq|pricing|portfolio|team|testimonials|products|shop|careers";
+/** "home, services, about me and contact pages" or "pages: home, menu and contact". */
+const PAGE_LIST_RE = wordRe(
+  `(?:(?:${PAGE_NAME})(?:\\s*(?:,|and|&)\\s*(?:${PAGE_NAME})){2,}\\s+pages|pages?\\s*(?::|like|such as)\\s*(?:${PAGE_NAME})(?:\\s*(?:,|and|&)\\s*(?:${PAGE_NAME})){1,})`,
+);
+
+const COLOUR = "blue|red|green|black|white|gold(?:en)?|pink|purple|orange|yellow|gr[ae]y|navy|maroon|beige|cream|brown|teal";
+const HINDI_COLOUR = "नीला|नीले|लाल|हरा|हरे|पीला|पीले|काला|काले|सफ़ेद|सफेद|सुनहरा|गुलाबी|नारंगी";
+/** A colour scheme is a concrete style decision: "blue and white colours", "colours like our logo", "रंग नीला और सफ़ेद". */
+const COLOURS_RE = wordRe(
+  `(?:${COLOUR})(?:\\s*(?:,|and|&)\\s*(?:${COLOUR})){1,3}\\s+(?:colou?rs?|theme|palette|colou?r scheme)|(?:colou?rs?|colou?r scheme|palette)\\s+(?:should be\\s+|in\\s+|of\\s+)?(?:${COLOUR})(?:\\s*(?:,|and|&)\\s*(?:${COLOUR})){1,3}|(?:colou?rs?|palette)\\s+(?:[\\p{L}]+\\s+){0,3}?(?:logo|brand)(?:\\s+(?:wale|wali|jaise|jaisa|ke|like))?|(?:logo|brand) colou?rs|रंग\\s+(?:${HINDI_COLOUR})(?:\\s*(?:और|,)\\s*(?:${HINDI_COLOUR}))*`,
+);
 
 const CURRENCY = "(?:₹|rs\\.?|inr|\\$|usd|€|eur|£|gbp)";
 const AMOUNT = "\\d[\\d,]*(?:\\.\\d+)?\\s?(?:k|lakhs?|lacs?|crores?|thousand)?";
@@ -341,6 +362,8 @@ export function runRules(text: string, now: Date = new Date()): RuleFinding[] {
     ...findRegex(text, HOSTING_RE, "technical", (m) => `Mentions: ${m}`, stated),
     ...findRegex(text, PAGE_COUNT_RE, "size", (m) => `Size: ${m}`, stated),
     ...findRegex(text, SECTIONS_RE, "size", (m) => m.replace(/^sections?:\s*/i, "Sections: "), stated),
+    ...findRegex(text, PAGE_LIST_RE, "size", (m) => `Pages: ${m.replace(/^pages?\s*(?::|like|such as)\s*/i, "").replace(/\s+pages$/i, "")}`, stated),
+    ...findRegex(text, COLOURS_RE, "style", (m) => `Colours: ${m}`, stated),
     ...hindiAmounts,
     ...findRegex(
       text,

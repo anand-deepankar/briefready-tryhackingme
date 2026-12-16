@@ -4,7 +4,7 @@
 // hand-written label, and reports the Round 1 quality measures.
 // ---------------------------------------------------------------------------
 
-import { CATEGORY_IDS, type CategoryId, type Label } from "./types";
+import { CATEGORY_IDS, type CategoryId, type Label, type Lang, type ProjectType } from "./types";
 
 export type Short = "C" | "U" | "M";
 export interface LabelledRequest {
@@ -12,6 +12,9 @@ export interface LabelledRequest {
   text: string;
   labels: Partial<Record<CategoryId, Short>>;
   vague: string[];
+  /** Expected project type and language (Round 3 set). */
+  type?: ProjectType;
+  language?: Lang;
 }
 export interface OutputItem {
   category: CategoryId;
@@ -23,6 +26,8 @@ export interface RunOutput {
   items: OutputItem[];
   /** The text the app actually analysed (personal details masked), to check quotes against. */
   analysedText: string;
+  projectType?: ProjectType;
+  language?: Lang;
 }
 
 /** One label per decision: Confirmed if any point is confirmed, else Unclear if any is, else Missing. */
@@ -52,7 +57,11 @@ export interface Scores {
   vagueRecall: number | null;
   vagueMissed: string[];
   quotesNotInText: number;
-  perRequest: Array<{ id: string; correct: number; wrong: Array<{ decision: CategoryId; expected: Short; got: Short }> }>;
+  /** Share of requests whose project type / language was detected as labelled (null when not labelled). */
+  typeAccuracy: number | null;
+  languageAccuracy: number | null;
+  typeMisses: string[];
+  perRequest: Array<{ id: string; total: number; correct: number; wrong: Array<{ decision: CategoryId; expected: Short; got: Short }> }>;
 }
 
 export function score(labelled: LabelledRequest[], outputs: RunOutput[]): Scores {
@@ -66,6 +75,11 @@ export function score(labelled: LabelledRequest[], outputs: RunOutput[]): Scores
   let quotesNotInText = 0;
   const vagueMissed: string[] = [];
   const perRequest: Scores["perRequest"] = [];
+  let typeTotal = 0;
+  let typeRight = 0;
+  let langTotal = 0;
+  let langRight = 0;
+  const typeMisses: string[] = [];
 
   for (const req of labelled) {
     const out = outputs.find((o) => o.id === req.id);
@@ -78,7 +92,17 @@ export function score(labelled: LabelledRequest[], outputs: RunOutput[]): Scores
       confusion[expected][got]++;
       if (expected !== got) wrong.push({ decision: cat, expected, got });
     }
-    perRequest.push({ id: req.id, correct: cats.length - wrong.length, wrong });
+    perRequest.push({ id: req.id, total: cats.length, correct: cats.length - wrong.length, wrong });
+    if (req.type) {
+      typeTotal++;
+      if (out.projectType === req.type) typeRight++;
+      else typeMisses.push(`${req.id}: ${req.type}→${out.projectType ?? "none"}`);
+    }
+    if (req.language) {
+      langTotal++;
+      if (out.language === req.language) langRight++;
+      else typeMisses.push(`${req.id}: language ${req.language}→${out.language ?? "none"}`);
+    }
 
     // A vague phrase counts as caught if an Unclear point quotes it.
     const unclearQuotes = out.items.filter((i) => i.label === "unclear" && i.quote).map((i) => norm(i.quote!));
@@ -110,6 +134,9 @@ export function score(labelled: LabelledRequest[], outputs: RunOutput[]): Scores
     vagueRecall: pct(vagueFound, vagueTotal),
     vagueMissed,
     quotesNotInText,
+    typeAccuracy: pct(typeRight, typeTotal),
+    languageAccuracy: pct(langRight, langTotal),
+    typeMisses,
     perRequest,
   };
 }
@@ -130,6 +157,9 @@ export function report(name: string, s: Scores): string {
     `  Quotes not found in the analysed text     ${s.quotesNotInText}   target 0`,
     `  Confusion (rows = label, columns = app):  C→ ${JSON.stringify(s.confusion.C)}  U→ ${JSON.stringify(s.confusion.U)}  M→ ${JSON.stringify(s.confusion.M)}`,
   ];
+  if (s.typeAccuracy !== null) lines.push(`  Project type detected correctly            ${f(s.typeAccuracy)}`);
+  if (s.languageAccuracy !== null) lines.push(`  Language detected correctly                ${f(s.languageAccuracy)}`);
+  if (s.typeMisses.length) lines.push(`  Detection misses: ${s.typeMisses.join("; ")}`);
   if (s.vagueMissed.length) lines.push(`  Vague phrases missed: ${s.vagueMissed.join("; ")}`);
   return lines.join("\n");
 }

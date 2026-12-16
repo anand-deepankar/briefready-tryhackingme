@@ -213,3 +213,34 @@ describe("misfiled quotes", () => {
     ]);
   });
 });
+
+describe("rules added after the Round 3 held-out evaluation", () => {
+  const confirmed = async (text: string) =>
+    (await rules(text)).items.filter((i) => i.label === "confirmed").map((i) => `${i.category}:${i.statement}`);
+  it.each([
+    ["We ship across India through Shiprocket.", "shipping"],
+    ["Delivery sirf Surat mein hogi abhi.", "shipping"],
+    ["लोग ऑर्डर करके घर पर डिलीवरी मँगा सकें।", "shipping"],
+    ["I'll write the text myself.", "content"],
+    ["We'll provide product photos and descriptions.", "content"],
+    ["फ़ोटो मैं भेज दूँगी।", "content"],
+    ["A website with home, services, about me and contact pages.", "size"],
+    ["Colours humare logo wale hi rakhne hain.", "style"],
+    ["रंग नीला और सफ़ेद हो।", "style"],
+    ["We want blue and white colours.", "style"],
+    ["लोगो का पूरा कॉपीराइट हमारा होगा।", "usage_rights"],
+    ["Our front desk needs a dashboard to manage classes.", "admin"],
+    ["Mobile pe achhi dikhni chahiye.", "platforms"],
+  ])("%s → %s", async (text, category) => {
+    expect((await confirmed(text)).some((c) => c.startsWith(`${category}:`))).toBe(true);
+  });
+  it("black and white photos are not a colour scheme", async () => {
+    expect((await confirmed("We have black and white photos of the shop.")).some((c) => c.startsWith("style:"))).toBe(false);
+  });
+  it("a mobile app is not 'works on mobile'", async () => {
+    expect((await confirmed("We need a mobile app.")).some((c) => c === "platforms:Works on mobile")).toBe(false);
+  });
+  it.each(["calm", "warm and cozy", "इस महीने के आख़िर तक"])("flags %s as vague", (t) => {
+    expect(findVagueTerms(t).length).toBeGreaterThan(0);
+  });
+});

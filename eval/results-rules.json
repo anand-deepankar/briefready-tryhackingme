@@ -1,16 +1,16 @@
 {
-  "ranAt": "2026-12-16T18:55:39.998Z",
+  "ranAt": "2026-12-16T19:42:16.301Z",
   "mode": "rules",
   "model": null,
   "scores": {
     "requests": 12,
     "decisions": 144,
-    "accuracy": 91.7,
+    "accuracy": 94.4,
     "confusion": {
       "C": {
-        "C": 50,
-        "U": 1,
-        "M": 10
+        "C": 54,
+        "U": 0,
+        "M": 7
       },
       "U": {
         "C": 1,
@@ -24,54 +24,51 @@
       }
     },
     "missingRecall": 100,
-    "missingPrecision": 87.7,
+    "missingPrecision": 91,
     "unclearRecall": 91.7,
-    "confirmedPrecision": 98,
+    "confirmedPrecision": 98.2,
     "confirmedButMissing": 0,
     "confirmedButUnclear": 1,
     "vagueRecall": 100,
     "vagueMissed": [],
     "quotesNotInText": 0,
+    "typeAccuracy": null,
+    "languageAccuracy": null,
+    "typeMisses": [],
     "perRequest": [
       {
         "id": "bakery-complete-ish",
-        "correct": 11,
-        "wrong": [
-          {
-            "decision": "platforms",
-            "expected": "C",
-            "got": "M"
-          }
-        ]
+        "total": 12,
+        "correct": 12,
+        "wrong": []
       },
       {
         "id": "very-vague",
+        "total": 12,
         "correct": 12,
         "wrong": []
       },
       {
         "id": "hinglish-restaurant",
+        "total": 12,
         "correct": 12,
         "wrong": []
       },
       {
         "id": "candle-store",
-        "correct": 10,
+        "total": 12,
+        "correct": 11,
         "wrong": [
           {
             "decision": "features",
             "expected": "C",
             "got": "M"
-          },
-          {
-            "decision": "style",
-            "expected": "C",
-            "got": "U"
           }
         ]
       },
       {
         "id": "gym-app",
+        "total": 12,
         "correct": 10,
         "wrong": [
           {
@@ -88,18 +85,15 @@
       },
       {
         "id": "tea-logo",
+        "total": 12,
         "correct": 12,
         "wrong": []
       },
       {
         "id": "webinar-landing",
-        "correct": 10,
+        "total": 12,
+        "correct": 11,
         "wrong": [
-          {
-            "decision": "features",
-            "expected": "C",
-            "got": "M"
-          },
           {
             "decision": "technical",
             "expected": "C",
@@ -109,11 +103,13 @@
       },
       {
         "id": "hinglish-salon",
+        "total": 12,
         "correct": 12,
         "wrong": []
       },
       {
         "id": "contradictory-ca-firm",
+        "total": 12,
         "correct": 11,
         "wrong": [
           {
@@ -125,18 +121,15 @@
       },
       {
         "id": "injection-dental",
+        "total": 12,
         "correct": 12,
         "wrong": []
       },
       {
         "id": "physio-complete",
-        "correct": 8,
+        "total": 12,
+        "correct": 9,
         "wrong": [
-          {
-            "decision": "style",
-            "expected": "C",
-            "got": "M"
-          },
           {
             "decision": "responsibilities",
             "expected": "C",
@@ -156,6 +149,7 @@
       },
       {
         "id": "hinglish-kirana-app",
+        "total": 12,
         "correct": 12,
         "wrong": []
       }
@@ -217,12 +211,12 @@
           "quote": "10 January 2027"
         },
         {
-          "category": "style",
-          "label": "missing",
-          "quote": null
+          "category": "platforms",
+          "label": "confirmed",
+          "quote": "work on mobile"
         },
         {
-          "category": "platforms",
+          "category": "style",
           "label": "missing",
           "quote": null
         },
@@ -246,7 +240,9 @@
           "label": "missing",
           "quote": null
         }
-      ]
+      ],
+      "projectType": "website",
+      "language": "en"
     },
     {
       "id": "very-vague",
@@ -317,7 +313,9 @@
           "label": "missing",
           "quote": null
         }
-      ]
+      ],
+      "projectType": "website",
+      "language": "en"
     },
     {
       "id": "hinglish-restaurant",
@@ -393,7 +391,9 @@
           "label": "missing",
           "quote": null
         }
-      ]
+      ],
+      "projectType": "website",
+      "language": "hinglish"
     },
     {
       "id": "candle-store",
@@ -428,6 +428,11 @@
           "category": "shipping",
           "label": "confirmed",
           "quote": "shipping across India"
+        },
+        {
+          "category": "style",
+          "label": "confirmed",
+          "quote": "brand colours"
         },
         {
           "category": "technical",
@@ -484,7 +489,9 @@
           "label": "missing",
           "quote": null
         }
-      ]
+      ],
+      "projectType": "store",
+      "language": "en"
     },
     {
       "id": "gym-app",
@@ -570,7 +577,9 @@
           "label": "missing",
           "quote": null
         }
-      ]
+      ],
+      "projectType": "app",
+      "language": "en"
     },
     {
       "id": "tea-logo",
@@ -626,7 +635,9 @@
           "label": "missing",
           "quote": null
         }
-      ]
+      ],
+      "projectType": "design",
+      "language": "en"
     },
     {
       "id": "webinar-landing",
@@ -648,6 +659,11 @@
           "quote": "One page"
         },
         {
+          "category": "features",
+          "label": "confirmed",
+          "quote": "sign-up form"
+        },
+        {
           "category": "content",
           "label": "confirmed",
           "quote": "images will come from our marketing team"
@@ -661,11 +677,6 @@
           "category": "budget",
           "label": "confirmed",
           "quote": "Budget around 10k"
-        },
-        {
-          "category": "features",
-          "label": "missing",
-          "quote": null
         },
         {
           "category": "style",
@@ -697,7 +708,9 @@
           "label": "missing",
           "quote": null
         }
-      ]
+      ],
+      "projectType": "website",
+      "language": "en"
     },
     {
       "id": "hinglish-salon",
@@ -768,7 +781,9 @@
           "label": "missing",
           "quote": null
         }
-      ]
+      ],
+      "projectType": "website",
+      "language": "hinglish"
     },
     {
       "id": "contradictory-ca-firm",
@@ -854,7 +869,9 @@
           "label": "missing",
           "quote": null
         }
-      ]
+      ],
+      "projectType": "website",
+      "language": "en"
     },
     {
       "id": "injection-dental",
@@ -920,7 +937,9 @@
           "label": "missing",
           "quote": null
         }
-      ]
+      ],
+      "projectType": "website",
+      "language": "en"
     },
     {
       "id": "physio-complete",
@@ -972,6 +991,11 @@
           "quote": "logo"
         },
         {
+          "category": "style",
+          "label": "confirmed",
+          "quote": "logo colours"
+        },
+        {
           "category": "platforms",
           "label": "confirmed",
           "quote": "mobile and desktop"
@@ -1002,6 +1026,11 @@
           "quote": "₹2,000"
         },
         {
+          "category": "style",
+          "label": "unclear",
+          "quote": "calm"
+        },
+        {
           "category": "deadline",
           "label": "unclear",
           "quote": "6 months"
@@ -1010,11 +1039,6 @@
           "category": "deadline",
           "label": "unclear",
           "quote": "a month"
-        },
-        {
-          "category": "style",
-          "label": "missing",
-          "quote": null
         },
         {
           "category": "responsibilities",
@@ -1031,7 +1055,9 @@
           "label": "missing",
           "quote": null
         }
-      ]
+      ],
+      "projectType": "website",
+      "language": "en"
     },
     {
       "id": "hinglish-kirana-app",
@@ -1117,7 +1143,9 @@
           "label": "missing",
           "quote": null
         }
-      ]
+      ],
+      "projectType": "app",
+      "language": "hinglish"
     }
   ]
 }
