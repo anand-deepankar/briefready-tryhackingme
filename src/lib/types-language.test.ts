@@ -35,6 +35,7 @@ describe("decision maps per project type", () => {
   it("an app request is checked for platforms, logins, admin and app store publishing", async () => {
     const r = await rules("We need an app for our gym members to book classes.");
     expect(r.projectType).toBe("app");
+    expect(r.items.find((i) => i.category === "platforms")!.question).toMatch(/without internet/);
     expect(missing(r.items)).toEqual(expect.arrayContaining(["platforms", "accounts", "admin", "app_store"]));
   });
 
@@ -231,6 +232,8 @@ describe("rules added after the Round 3 held-out evaluation", () => {
     ["लोगो का पूरा कॉपीराइट हमारा होगा।", "usage_rights"],
     ["Our front desk needs a dashboard to manage classes.", "admin"],
     ["Mobile pe achhi dikhni chahiye.", "platforms"],
+    ["The app should work offline at the farm.", "platforms"],
+    ["Attendance bina internet ke bhi lag jaye.", "platforms"],
   ])("%s → %s", async (text, category) => {
     expect((await confirmed(text)).some((c) => c.startsWith(`${category}:`))).toBe(true);
   });

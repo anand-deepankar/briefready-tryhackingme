@@ -88,6 +88,9 @@ const ADMIN: [string, string][] = [
 const SHIPPING_RE = wordRe(
   "home delivery|free delivery|free shipping|deliver(?:y|ies)? (?:across|all over|within|in|to) [^.,;\\n]{1,30}|ship (?:across|all over|anywhere in|within|to|pan[- ]india)[^.,;\\n]{0,40}|shipping(?: (?:across|all over|to|within) [^.,;\\n]{1,30})?|courier|shiprocket|delhivery|blue ?dart|dtdc|delivery (?:sirf |only |bas )?[\\p{L}]+ (?:mein|me|tak)(?: hogi| karenge| hai)?|ghar (?:pe|par|tak) delivery|होम डिलीवरी|घर (?:पर|तक) (?:डिलीवरी|मँगा|मंगा)[\\p{L}\\p{M}]*|[0-9०-९]+ ?(?:km|किमी|किलोमीटर) (?:तक |के अंदर )?डिलीवरी",
 );
+const OFFLINE_RE = wordRe(
+  "(?:work|works|working|use|usable|available) offline|offline (?:mode|use|access|support)|without (?:the )?internet|no internet|bina internet(?: ke)?|internet ke bina|बिना इंटरनेट(?: के)?|इंटरनेट के बिना|ऑफ़लाइन|ऑफलाइन",
+);
 const RETURNS_RE = wordRe("return policy|returns?(?: and| &) refunds?|refunds?|exchanges?|cancellation policy|cancellations?|रिटर्न|रिफंड|रिफ़ंड");
 const APP_STORE_RE = wordRe("(?:google )?play store(?: account)?|app store(?: account)?|google play(?: account)?");
 const FORMAT_WORD = "png|svg|pdf|jpe?g|eps|vector(?: files?)?|print[- ]ready|source files?|high[- ]res(?:olution)?";
@@ -350,6 +353,7 @@ export function runRules(text: string, now: Date = new Date()): RuleFinding[] {
     ...findRegex(text, FORMATS_RE, "formats", (m) => `Files: ${m.toUpperCase().replace(/ AND /g, " and ").replace(/ OR /g, " or ")}`, stated),
     ...findRegex(text, RIGHTS_RE, "usage_rights", (m) => `Rights: ${m}`, stated),
     ...findKeywords(text, PLATFORMS, "platforms", stated).slice(0, 1),
+    ...findRegex(text, OFFLINE_RE, "platforms", () => "Works offline", stated),
     ...content,
     ...findRegex(
       text,

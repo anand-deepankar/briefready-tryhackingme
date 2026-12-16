@@ -4,7 +4,7 @@ Every suite below passes on the submitted code. Each browser suite needs a fresh
 
 | Suite | Checks | Run it |
 |---|---|---|
-| Unit tests: rules in English, Hinglish and Hindi, amounts, dates, vague terms, masking, quote verification, coverage per project type, type switching, question languages, reading answers, accepting and rejecting replies, rate limits, titles, evaluation scoring, progress | 172 | `npm test` |
+| Unit tests: rules in English, Hinglish and Hindi, amounts, dates, vague terms, masking, quote verification, coverage per project type, type switching, question languages, reading answers, accepting and rejecting replies, rate limits, titles, evaluation scoring, progress | 174 | `npm test` |
 | Labelled evaluation: the original 12 requests (144 labels) and the Round 3 held-out set (12 requests, 153 labels, project type and language) ([eval/README.md](../../eval/README.md)) | 297 labels | `npm run eval`, `EVAL_SET=v2 npm run eval` |
 | Client-reply loop, end to end in the browser: make a link, answer on a phone, double clicks, drafts that survive a reload, broken and deleted links, proposals, accept and reject, reload, pasted numbered replies, Hinglish answer page, axe scans | 37 | `python3 docs/testing/reply_loop.py http://localhost:3100 <path to axe.min.js> <output folder>` |
 | Answer links on shared storage across two server instances: hashed keys, 30-day expiry, version conflicts, masking, limits, deletion everywhere, pasted replies never saved, owner autosave, privacy for history viewers | 32 | See the header of [`reply_links_shared.py`](reply_links_shared.py) |

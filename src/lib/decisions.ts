@@ -391,12 +391,12 @@ export const PROJECT_MAPS: Record<ProjectType, ProjectMap> = {
     ],
     overrides: {
       platforms: {
-        label: "Android or iOS",
+        label: "Android, iOS and offline use",
         tier: 1,
         question: {
-          en: "Should the app be on Android, iPhone (iOS) or both?",
-          hinglish: "App Android pe chahiye, iPhone (iOS) pe, ya dono pe?",
-          hi: "ऐप एंड्रॉइड पर चाहिए, आईफ़ोन (iOS) पर, या दोनों पर?",
+          en: "Should the app be on Android, iPhone (iOS) or both? And does any part need to work without internet?",
+          hinglish: "App Android pe chahiye, iPhone (iOS) pe, ya dono pe? Aur kya koi hissa bina internet ke bhi chalna chahiye?",
+          hi: "ऐप एंड्रॉइड पर चाहिए, आईफ़ोन (iOS) पर, या दोनों पर? और क्या कोई हिस्सा बिना इंटरनेट के भी चलना चाहिए?",
         },
       },
       size: {
