@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { DECISIONS, DECISION_BY_ID } from "@/lib/decisions";
+import { DECISIONS, decisionFor, decisionsFor, missingQuestionFor } from "@/lib/decisions";
 import { newId } from "@/lib/verify";
-import type { CategoryId, Label, ReviewItem } from "@/lib/types";
+import type { CategoryId, Label, ProjectType, ReviewItem } from "@/lib/types";
 import { IconButton, LabelBadge } from "./ui";
 
 const GROUPS: { label: Label; help: string }[] = [
@@ -19,6 +19,7 @@ interface EditState {
 
 function ItemCard({
   item,
+  type,
   selected,
   readOnly,
   edit,
@@ -28,6 +29,7 @@ function ItemCard({
   onRemove,
 }: {
   item: ReviewItem;
+  type: ProjectType;
   selected: boolean;
   readOnly: boolean;
   /** Editing state lives in the parent so it survives the card moving between groups. */
@@ -46,7 +48,8 @@ function ItemCard({
     if (selected || editing) ref.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [selected, editing]);
 
-  const showCategory = item.statement !== DECISION_BY_ID[item.category].label;
+  const categoryLabel = decisionFor(item.category, type).label;
+  const showCategory = item.statement !== categoryLabel;
   return (
     <li
       ref={ref}
@@ -113,8 +116,14 @@ function ItemCard({
         ) : (
           <p className="text-[15px] font-semibold text-ivory-50">{item.statement}</p>
         )}
-        {showCategory && <p className="mt-0.5 text-xs text-ivory-100/55">{DECISION_BY_ID[item.category].label}</p>}
-        {item.quote && (
+        {showCategory && <p className="mt-0.5 text-xs text-ivory-100/55">{categoryLabel}</p>}
+        {item.quote && item.source === "reply" && (
+          <p className="mt-2 text-ivory-100/90">
+            <span className="font-display text-lg italic leading-snug">“{item.quote}”</span>
+            <span className="ml-2 whitespace-nowrap text-xs font-semibold text-gold-300">From the client’s reply</span>
+          </p>
+        )}
+        {item.quote && item.source !== "reply" && (
           <button
             type="button"
             onClick={onSelect}
@@ -226,7 +235,7 @@ function MissingTile({
   );
 }
 
-function AddItemForm({ onAdd }: { onAdd: (item: ReviewItem) => void }) {
+function AddItemForm({ onAdd, type, items }: { onAdd: (item: ReviewItem) => void; type: ProjectType; items: ReviewItem[] }) {
   const [open, setOpen] = useState(false);
   const [category, setCategory] = useState<CategoryId>("features");
   const [label, setLabel] = useState<Label>("confirmed");
@@ -255,7 +264,7 @@ function AddItemForm({ onAdd }: { onAdd: (item: ReviewItem) => void }) {
           quote: null,
           span: null,
           reason: "Added by you.",
-          question: label === "confirmed" ? "" : DECISION_BY_ID[category].missingQuestion,
+          question: label === "confirmed" ? "" : missingQuestionFor(category, type),
           source: "user",
           edited: false,
         });
@@ -271,7 +280,7 @@ function AddItemForm({ onAdd }: { onAdd: (item: ReviewItem) => void }) {
           aria-label="Decision"
           className="field-dark px-2 py-1.5 text-sm"
         >
-          {DECISIONS.map((d) => (
+          {[...decisionsFor(type, items), ...DECISIONS.filter((d) => !decisionsFor(type, items).some((x) => x.id === d.id)).map((d) => decisionFor(d.id, type))].map((d) => (
             <option key={d.id} value={d.id}>
               {d.label}
             </option>
@@ -310,6 +319,7 @@ function AddItemForm({ onAdd }: { onAdd: (item: ReviewItem) => void }) {
 
 export function ReviewTab({
   items,
+  projectType,
   readOnly = false,
   selectedId,
   onSelect,
@@ -318,6 +328,7 @@ export function ReviewTab({
   onAddItem,
 }: {
   items: ReviewItem[];
+  projectType: ProjectType;
   selectedId: string | null;
   onSelect: (id: string) => void;
   onChangeItem: (id: string, patch: Partial<ReviewItem>) => void;
@@ -359,6 +370,7 @@ export function ReviewTab({
                   <ItemCard
                     key={it.id}
                     item={it}
+                    type={projectType}
                     selected={it.id === selectedId}
                     readOnly={readOnly}
                     edit={edit}
@@ -375,7 +387,7 @@ export function ReviewTab({
           </section>
         );
       })}
-      {!readOnly && <AddItemForm onAdd={onAddItem} />}
+      {!readOnly && <AddItemForm onAdd={onAddItem} type={projectType} items={items} />}
     </div>
   );
 }

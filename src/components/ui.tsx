@@ -128,6 +128,7 @@ export function AutoTextarea({
   tone = "dark",
   className = "",
   readOnly = false,
+  lang,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -135,6 +136,7 @@ export function AutoTextarea({
   tone?: Tone;
   className?: string;
   readOnly?: boolean;
+  lang?: string;
 }) {
   const toneCls = readOnly
     ? "cursor-default"
@@ -147,6 +149,7 @@ export function AutoTextarea({
       value={value}
       aria-label={ariaLabel}
       readOnly={readOnly}
+      lang={lang}
       rows={1}
       onChange={(e) => onChange(e.target.value)}
       ref={(el) => {

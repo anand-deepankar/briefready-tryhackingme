@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { briefAsMarkdown, briefAsText, checklistAsText, questionsAsChat, questionsAsEmail, VISIBLE_QUESTIONS } from "@/lib/compose";
-import { DECISION_BY_ID } from "@/lib/decisions";
+import { decisionFor, LANG_LABEL } from "@/lib/decisions";
+import { LANGS, type Lang, type ProjectType } from "@/lib/types";
 import type { BriefRow, ChecklistRow, QuestionRow } from "@/lib/session";
 import { newId } from "@/lib/verify";
 import { AutoTextarea, CopyButton, IconButton } from "./ui";
@@ -198,6 +199,10 @@ export function ChecklistTab({
 
 export function QuestionsTab({
   rows,
+  projectType,
+  lang,
+  clientLang,
+  onLang,
   readOnly = false,
   onEdit,
   onRemove,
@@ -206,6 +211,11 @@ export function QuestionsTab({
   announce,
 }: {
   rows: QuestionRow[];
+  projectType: ProjectType;
+  lang: Lang;
+  /** The language the client wrote in. */
+  clientLang: Lang;
+  onLang: (lang: Lang) => void;
   readOnly?: boolean;
   onEdit: (id: string, text: string) => void;
   onRemove: (id: string) => void;
@@ -221,12 +231,34 @@ export function QuestionsTab({
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-ivory-100/75">Ranked by impact on scope, price and timeline. Edit freely, then copy.</p>
         <div className="flex flex-wrap gap-2">
-          <CopyButton variant="gold" label="Copy as email" getText={() => questionsAsEmail(texts())} onCopied={announce} />
-          <CopyButton label="Copy as chat message" getText={() => questionsAsChat(texts())} onCopied={announce} />
+          <CopyButton variant="gold" label="Copy as email" getText={() => questionsAsEmail(texts(), lang)} onCopied={announce} />
+          <CopyButton label="Copy as chat message" getText={() => questionsAsChat(texts(), lang)} onCopied={announce} />
         </div>
+      </div>
+      <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div role="radiogroup" aria-label="Language of the questions" className="seg">
+          {LANGS.map((l) => (
+            <button
+              key={l}
+              type="button"
+              role="radio"
+              aria-checked={lang === l}
+              onClick={() => onLang(l)}
+              className={`seg-item ${lang === l ? "seg-on" : ""}`}
+            >
+              {LANG_LABEL[l]}
+            </button>
+          ))}
+        </div>
+        <p className="text-xs text-ivory-100/55">
+          {clientLang === "en"
+            ? "The client wrote in English."
+            : `The client wrote in ${LANG_LABEL[clientLang]}, so the questions start in it.`}
+          {lang !== "en" && " The English version is shown under each one for you."}
+        </p>
       </div>
       {rows.length === 0 ? (
         <p className="rounded-xl border border-dashed border-gold-300/20 p-3 text-sm text-ivory-100/55">
@@ -240,9 +272,17 @@ export function QuestionsTab({
                 {i + 1}
               </span>
               <div className="min-w-0 flex-1">
-                <AutoTextarea readOnly={readOnly} value={q.text} ariaLabel={`Question ${i + 1}`} onChange={(v) => onEdit(q.id, v)} className="text-[15px]" />
+                <AutoTextarea
+                  readOnly={readOnly}
+                  value={q.text}
+                  ariaLabel={`Question ${i + 1}`}
+                  onChange={(v) => onEdit(q.id, v)}
+                  className="text-[15px]"
+                  lang={lang === "hi" ? "hi" : lang === "hinglish" ? "hi-Latn" : "en"}
+                />
+                {q.english && <p className="px-2 pb-1 text-[13px] italic text-ivory-100/60">{q.english}</p>}
                 <p className="px-2 text-xs text-ivory-100/50">
-                  {q.category ? DECISION_BY_ID[q.category].label : "Your question"}
+                  {q.category ? decisionFor(q.category, projectType).label : "Your question"}
                   {q.kind === "unclear" && ", clarifies vague wording"}
                   {q.kind === "missing" && ", not mentioned"}
                   {q.edited && ", edited"}

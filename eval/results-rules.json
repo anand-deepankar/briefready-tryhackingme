@@ -1,21 +1,21 @@
 {
-  "ranAt": "2026-12-11T16:09:12.369Z",
+  "ranAt": "2026-12-16T18:55:39.998Z",
   "mode": "rules",
   "model": null,
   "scores": {
     "requests": 12,
     "decisions": 144,
-    "accuracy": 87.5,
+    "accuracy": 91.7,
     "confusion": {
       "C": {
-        "C": 44,
-        "U": 2,
-        "M": 15
+        "C": 50,
+        "U": 1,
+        "M": 10
       },
       "U": {
-        "C": 0,
+        "C": 1,
         "U": 11,
-        "M": 1
+        "M": 0
       },
       "M": {
         "C": 0,
@@ -24,11 +24,11 @@
       }
     },
     "missingRecall": 100,
-    "missingPrecision": 81.6,
+    "missingPrecision": 87.7,
     "unclearRecall": 91.7,
-    "confirmedPrecision": 100,
+    "confirmedPrecision": 98,
     "confirmedButMissing": 0,
-    "confirmedButUnclear": 0,
+    "confirmedButUnclear": 1,
     "vagueRecall": 100,
     "vagueMissed": [],
     "quotesNotInText": 0,
@@ -51,19 +51,18 @@
       },
       {
         "id": "hinglish-restaurant",
-        "correct": 11,
-        "wrong": [
-          {
-            "decision": "content",
-            "expected": "C",
-            "got": "M"
-          }
-        ]
+        "correct": 12,
+        "wrong": []
       },
       {
         "id": "candle-store",
-        "correct": 11,
+        "correct": 10,
         "wrong": [
+          {
+            "decision": "features",
+            "expected": "C",
+            "got": "M"
+          },
           {
             "decision": "style",
             "expected": "C",
@@ -73,13 +72,8 @@
       },
       {
         "id": "gym-app",
-        "correct": 9,
+        "correct": 10,
         "wrong": [
-          {
-            "decision": "deadline",
-            "expected": "C",
-            "got": "U"
-          },
           {
             "decision": "technical",
             "expected": "C",
@@ -94,24 +88,13 @@
       },
       {
         "id": "tea-logo",
-        "correct": 11,
-        "wrong": [
-          {
-            "decision": "size",
-            "expected": "C",
-            "got": "M"
-          }
-        ]
+        "correct": 12,
+        "wrong": []
       },
       {
         "id": "webinar-landing",
-        "correct": 9,
+        "correct": 10,
         "wrong": [
-          {
-            "decision": "size",
-            "expected": "C",
-            "got": "M"
-          },
           {
             "decision": "features",
             "expected": "C",
@@ -126,14 +109,8 @@
       },
       {
         "id": "hinglish-salon",
-        "correct": 11,
-        "wrong": [
-          {
-            "decision": "content",
-            "expected": "C",
-            "got": "M"
-          }
-        ]
+        "correct": 12,
+        "wrong": []
       },
       {
         "id": "contradictory-ca-firm",
@@ -142,7 +119,7 @@
           {
             "decision": "size",
             "expected": "U",
-            "got": "M"
+            "got": "C"
           }
         ]
       },
@@ -179,19 +156,8 @@
       },
       {
         "id": "hinglish-kirana-app",
-        "correct": 10,
-        "wrong": [
-          {
-            "decision": "content",
-            "expected": "C",
-            "got": "M"
-          },
-          {
-            "decision": "deadline",
-            "expected": "C",
-            "got": "M"
-          }
-        ]
+        "correct": 12,
+        "wrong": []
       }
     ]
   },
@@ -226,7 +192,7 @@
           "quote": "order cakes online"
         },
         {
-          "category": "features",
+          "category": "payments",
           "label": "confirmed",
           "quote": "UPI"
         },
@@ -378,6 +344,11 @@
           "quote": "Budget 20-25k"
         },
         {
+          "category": "content",
+          "label": "confirmed",
+          "quote": "Content main de dunga"
+        },
+        {
           "category": "style",
           "label": "unclear",
           "quote": "premium"
@@ -394,11 +365,6 @@
         },
         {
           "category": "size",
-          "label": "missing",
-          "quote": null
-        },
-        {
-          "category": "content",
           "label": "missing",
           "quote": null
         },
@@ -449,9 +415,19 @@
           "quote": "40 products"
         },
         {
-          "category": "features",
+          "category": "payments",
+          "label": "confirmed",
+          "quote": "Razorpay"
+        },
+        {
+          "category": "payments",
           "label": "confirmed",
           "quote": "payments"
+        },
+        {
+          "category": "shipping",
+          "label": "confirmed",
+          "quote": "shipping across India"
         },
         {
           "category": "technical",
@@ -474,17 +450,22 @@
           "quote": "next year"
         },
         {
+          "category": "features",
+          "label": "missing",
+          "quote": null
+        },
+        {
           "category": "content",
           "label": "missing",
           "quote": null
         },
         {
-          "category": "platforms",
+          "category": "budget",
           "label": "missing",
           "quote": null
         },
         {
-          "category": "budget",
+          "category": "returns",
           "label": "missing",
           "quote": null
         },
@@ -536,7 +517,7 @@
         },
         {
           "category": "deadline",
-          "label": "unclear",
+          "label": "confirmed",
           "quote": "in 8 weeks"
         },
         {
@@ -545,12 +526,27 @@
           "quote": "3 months"
         },
         {
+          "category": "accounts",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "admin",
+          "label": "missing",
+          "quote": null
+        },
+        {
           "category": "content",
           "label": "missing",
           "quote": null
         },
         {
           "category": "style",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "app_store",
           "label": "missing",
           "quote": null
         },
@@ -586,9 +582,19 @@
           "quote": "logo"
         },
         {
+          "category": "size",
+          "label": "confirmed",
+          "quote": "3 concepts"
+        },
+        {
           "category": "done",
           "label": "confirmed",
           "quote": "2 rounds of revisions"
+        },
+        {
+          "category": "formats",
+          "label": "confirmed",
+          "quote": "PNG and SVG"
         },
         {
           "category": "budget",
@@ -601,22 +607,12 @@
           "quote": "fun"
         },
         {
-          "category": "size",
-          "label": "missing",
-          "quote": null
-        },
-        {
-          "category": "features",
-          "label": "missing",
-          "quote": null
-        },
-        {
           "category": "content",
           "label": "missing",
           "quote": null
         },
         {
-          "category": "platforms",
+          "category": "usage_rights",
           "label": "missing",
           "quote": null
         },
@@ -627,16 +623,6 @@
         },
         {
           "category": "responsibilities",
-          "label": "missing",
-          "quote": null
-        },
-        {
-          "category": "technical",
-          "label": "missing",
-          "quote": null
-        },
-        {
-          "category": "after_launch",
           "label": "missing",
           "quote": null
         }
@@ -657,6 +643,11 @@
           "quote": "on 15 January 2027"
         },
         {
+          "category": "size",
+          "label": "confirmed",
+          "quote": "One page"
+        },
+        {
           "category": "content",
           "label": "confirmed",
           "quote": "images will come from our marketing team"
@@ -670,11 +661,6 @@
           "category": "budget",
           "label": "confirmed",
           "quote": "Budget around 10k"
-        },
-        {
-          "category": "size",
-          "label": "missing",
-          "quote": null
         },
         {
           "category": "features",
@@ -728,17 +714,22 @@
           "quote": "Booking"
         },
         {
+          "category": "features",
+          "label": "confirmed",
+          "quote": "prices dikhne"
+        },
+        {
+          "category": "content",
+          "label": "confirmed",
+          "quote": "Photos Insta se le lena"
+        },
+        {
           "category": "style",
           "label": "unclear",
           "quote": "Simple sa"
         },
         {
           "category": "size",
-          "label": "missing",
-          "quote": null
-        },
-        {
-          "category": "content",
           "label": "missing",
           "quote": null
         },
@@ -784,12 +775,17 @@
       "analysedText": "We need a simple one-page site for our CA firm, but it should also have a client login portal, a blog and an online document upload system. We need it by Friday. Budget is flexible but we don't want to spend much.",
       "items": [
         {
+          "category": "size",
+          "label": "confirmed",
+          "quote": "one-page"
+        },
+        {
           "category": "deliverable",
           "label": "confirmed",
           "quote": "site"
         },
         {
-          "category": "features",
+          "category": "accounts",
           "label": "confirmed",
           "quote": "login"
         },
@@ -827,11 +823,6 @@
           "category": "budget",
           "label": "unclear",
           "quote": "don't want to spend much"
-        },
-        {
-          "category": "size",
-          "label": "missing",
-          "quote": null
         },
         {
           "category": "content",
@@ -1054,6 +1045,11 @@
         {
           "category": "features",
           "label": "confirmed",
+          "quote": "order kar sakein"
+        },
+        {
+          "category": "payments",
+          "label": "confirmed",
           "quote": "UPI"
         },
         {
@@ -1064,7 +1060,17 @@
         {
           "category": "budget",
           "label": "confirmed",
-          "quote": "Budget 50"
+          "quote": "Budget 50 hazaar tak"
+        },
+        {
+          "category": "deadline",
+          "label": "confirmed",
+          "quote": "Do mahine mein"
+        },
+        {
+          "category": "content",
+          "label": "confirmed",
+          "quote": "Products ki list hum Excel mein denge"
         },
         {
           "category": "size",
@@ -1072,7 +1078,12 @@
           "quote": null
         },
         {
-          "category": "content",
+          "category": "accounts",
+          "label": "missing",
+          "quote": null
+        },
+        {
+          "category": "admin",
           "label": "missing",
           "quote": null
         },
@@ -1082,7 +1093,7 @@
           "quote": null
         },
         {
-          "category": "deadline",
+          "category": "app_store",
           "label": "missing",
           "quote": null
         },

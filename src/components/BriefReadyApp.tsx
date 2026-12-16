@@ -10,18 +10,22 @@ import {
   deriveChecklist,
   deriveQuestions,
   deliverableNoun,
+  langOf,
   loadLocal,
   progressOf,
   newSession,
   saveLocal,
+  typeOf,
+  withProjectType,
   type Session,
 } from "@/lib/session";
-import type { AnalysisResult, ReviewItem } from "@/lib/types";
+import type { AnalysisResult, Lang, ReviewItem } from "@/lib/types";
 import { newId } from "@/lib/verify";
 import { Dossier } from "./Dossier";
 import { HistoryModal, OPEN_HISTORY_EVENT } from "./HistoryModal";
 import { ProgressPanel } from "./ProgressPanel";
 import { ProjectSketch } from "./ProjectSketch";
+import { ProjectTypePicker } from "./ProjectTypePicker";
 import { OriginalText } from "./OriginalText";
 import { BriefTab, ChecklistTab, QuestionsTab } from "./OutputTabs";
 import { ReviewTab } from "./ReviewTab";
@@ -36,6 +40,8 @@ export function BriefReadyApp() {
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("review");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Language chosen by a viewer who can't edit (kept on this screen only).
+  const [viewLang, setViewLang] = useState<Lang | null>(null);
   const [aiConfigured, setAiConfigured] = useState<boolean | null>(null);
   const [status, setStatus] = useState("");
   const [restored, setRestored] = useState(false);
@@ -95,11 +101,19 @@ export function BriefReadyApp() {
       dirty.current = false;
       setSaveState("saving");
       try {
-        const { items, briefEdits, checklist, questions, progress } = session;
+        const { items, briefEdits, checklist, questions, progress, projectType, questionLang } = session;
         const res = await fetch(`/api/requests/${entryId}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ items, briefEdits, checklist, questions, progress: progress ?? { dueAt: null } }),
+          body: JSON.stringify({
+            items,
+            briefEdits,
+            checklist,
+            questions,
+            progress: progress ?? { dueAt: null },
+            projectType: projectType ?? null,
+            questionLang: questionLang ?? null,
+          }),
         });
         setSaveState(res.ok ? "saved" : "error");
       } catch {
@@ -230,7 +244,10 @@ export function BriefReadyApp() {
 
   const brief = useMemo(() => (session ? deriveBrief(session) : []), [session]);
   const checklist = useMemo(() => (session ? deriveChecklist(session) : []), [session]);
-  const questions = useMemo(() => (session ? deriveQuestions(session) : []), [session]);
+  const questions = useMemo(
+    () => (session ? deriveQuestions(readOnly && viewLang ? { ...session, questionLang: viewLang } : session) : []),
+    [session, readOnly, viewLang],
+  );
   const progress = useMemo(() => (session ? progressOf(session) : null), [session]);
 
   function selectItem(id: string) {
@@ -459,6 +476,17 @@ export function BriefReadyApp() {
         </p>
       )}
 
+      <ProjectTypePicker
+        value={typeOf(session)}
+        detected={result.projectType ?? "website"}
+        chosenByUser={Boolean(session.projectType)}
+        readOnly={readOnly}
+        onChange={(t) => {
+          update((s) => withProjectType(s, t));
+          announce(`Project type set to ${t === "store" ? "online store" : t === "app" ? "mobile app" : t === "design" ? "branding or design" : "website"}. Missing points updated.`);
+        }}
+      />
+
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <section aria-labelledby="orig-h" className="lg:sticky lg:top-5 lg:self-start">
           <div className="paper rounded-2xl p-5 sm:p-6">
@@ -509,6 +537,7 @@ export function BriefReadyApp() {
             {tab === "review" && (
               <ReviewTab
                 items={items}
+                projectType={typeOf(session)}
                 readOnly={readOnly}
                 selectedId={selectedId}
                 onSelect={setSelectedId}
@@ -557,6 +586,10 @@ export function BriefReadyApp() {
             {tab === "questions" && (
               <QuestionsTab
                 rows={questions}
+                projectType={typeOf(session)}
+                lang={readOnly && viewLang ? viewLang : langOf(session)}
+                clientLang={result.language ?? "en"}
+                onLang={(l) => (readOnly ? setViewLang(l) : update((s) => ({ ...s, questionLang: l })))}
                 readOnly={readOnly}
                 announce={announce}
                 onEdit={(id, text) =>
@@ -587,7 +620,7 @@ export function BriefReadyApp() {
         </section>
       </div>
 
-      <ProjectSketch items={items} request={result.request} />
+      <ProjectSketch items={items} request={result.request} projectType={typeOf(session)} />
 
       <p aria-live="polite" className="sr-only">
         {status}

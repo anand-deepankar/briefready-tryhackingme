@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { buildSketch, type FeatureType, type SketchFeature, type SketchModel } from "@/lib/sketch";
-import type { ReviewItem } from "@/lib/types";
+import type { ProjectType, ReviewItem } from "@/lib/types";
 
 const OPEN = "bg-[repeating-linear-gradient(135deg,rgb(201_160_78/0.16)_0_6px,transparent_6px_12px)] border border-dashed border-gold-600/50";
 
@@ -278,8 +278,8 @@ function DesignSketch({ m }: { m: SketchModel }) {
   );
 }
 
-export function ProjectSketch({ items, request }: { items: ReviewItem[]; request: string }) {
-  const model = useMemo(() => buildSketch(items, request), [items, request]);
+export function ProjectSketch({ items, request, projectType }: { items: ReviewItem[]; request: string; projectType: ProjectType }) {
+  const model = useMemo(() => buildSketch(items, request, projectType), [items, request, projectType]);
   return (
     <section aria-labelledby="sketch-h" className="glass reveal-lg mt-6 rounded-2xl p-4 sm:p-6">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
