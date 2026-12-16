@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { decisionLabel, score, type LabelledRequest, type OutputItem } from "./evaluate";
 import { CATEGORY_IDS, type CategoryId } from "./types";
 
-const allMissing = Object.fromEntries(CATEGORY_IDS.map((c) => [c, "M"])) as Record<CategoryId, "C" | "U" | "M">;
+const allMissing = Object.fromEntries(CATEGORY_IDS.slice(0, 12).map((c) => [c, "M"])) as Record<CategoryId, "C" | "U" | "M">;
 
 describe("evaluation scoring", () => {
   it("takes the strongest label per decision", () => {

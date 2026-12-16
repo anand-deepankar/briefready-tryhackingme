@@ -6,8 +6,10 @@ import {
   type ChecklistEntry,
   type ClientQuestion,
 } from "./compose";
+import { PROJECT_MAPS } from "./decisions";
 import { maskContacts } from "./privacy";
-import type { AnalysisResult, CategoryId, ReviewItem } from "./types";
+import { applyCoverage } from "./verify";
+import type { AnalysisResult, CategoryId, Lang, ProjectType, ReviewItem } from "./types";
 
 /** Everything the user has done to one analysis. Saved in this browser only. */
 export interface Session {
@@ -28,6 +30,25 @@ export interface Session {
   };
   /** Delivery tracking, set by whoever owns the work (optional in older saved sessions). */
   progress?: { dueAt: number | null };
+  /** The project type chosen by the user; otherwise the detected one is used. */
+  projectType?: ProjectType | null;
+  /** The language chosen for client questions; otherwise the client's own language is used. */
+  questionLang?: Lang | null;
+}
+
+/** The project type in effect: the user's choice, else what was detected, else website. */
+export function typeOf(s: Pick<Session, "projectType" | "result">): ProjectType {
+  return s.projectType ?? s.result.projectType ?? "website";
+}
+
+/** Switches the project type: Missing points are re-checked against the new type's decisions. */
+export function withProjectType(s: Session, type: ProjectType): Session {
+  return { ...s, projectType: type, items: applyCoverage(s.items, type) };
+}
+
+/** The language client questions are written in. */
+export function langOf(s: Pick<Session, "questionLang" | "result">): Lang {
+  return s.questionLang ?? s.result.language ?? "en";
 }
 
 export function newSession(result: AnalysisResult): Session {
@@ -38,6 +59,8 @@ export function newSession(result: AnalysisResult): Session {
     checklist: { edits: {}, done: {}, removed: [], custom: [] },
     questions: { edits: {}, removed: [], custom: [], order: null },
     progress: { dueAt: null },
+    projectType: null,
+    questionLang: null,
   };
 }
 
@@ -73,13 +96,11 @@ export function timeLeft(dueAt: number, now: number): string | null {
 /** The thing being delivered, in the client’s terms, for the countdown message. */
 export function deliverableNoun(s: Session): string {
   const d = s.items.find((i) => i.category === "deliverable" && i.label === "confirmed")?.statement.toLowerCase() ?? "";
-  if (/online store|e-?commerce|shop|store/.test(d)) return "online store";
   if (/landing page/.test(d)) return "landing page";
-  if (/mobile app|\bapp\b/.test(d)) return "app";
-  if (/logo/.test(d)) return "logo";
   if (/menu card/.test(d)) return "menu card design";
-  if (/website|site/.test(d)) return "website";
-  return "project";
+  if (/logo/.test(d)) return "logo";
+  if (!d) return "project";
+  return PROJECT_MAPS[typeOf(s)].noun;
 }
 
 export interface BriefRow extends BriefField {
@@ -87,7 +108,7 @@ export interface BriefRow extends BriefField {
 }
 
 export function deriveBrief(s: Session): BriefRow[] {
-  return composeBrief(s.items).map((f) => {
+  return composeBrief(s.items, typeOf(s)).map((f) => {
     const edit = s.briefEdits[f.category];
     return edit === undefined ? { ...f, edited: false } : { ...f, value: edit, edited: true };
   });
@@ -101,7 +122,7 @@ export interface ChecklistRow extends ChecklistEntry {
 
 export function deriveChecklist(s: Session): ChecklistRow[] {
   const removed = new Set(s.checklist.removed);
-  const rows = [...composeChecklist(s.items), ...s.checklist.custom]
+  const rows = [...composeChecklist(s.items, typeOf(s)), ...s.checklist.custom]
     .filter((e) => !removed.has(e.id))
     .map((e) => ({
       ...e,
@@ -116,6 +137,8 @@ export function deriveChecklist(s: Session): ChecklistRow[] {
 export interface QuestionRow {
   id: string;
   text: string;
+  /** English version for the freelancer when the questions are in another language. */
+  english: string | null;
   category: CategoryId | null;
   kind: ClientQuestion["kind"] | "custom";
   edited: boolean;
@@ -123,9 +146,11 @@ export interface QuestionRow {
 
 export function deriveQuestions(s: Session): QuestionRow[] {
   const removed = new Set(s.questions.removed);
-  const base: QuestionRow[] = composeQuestions(s.items).map((q) => ({
+  const lang = langOf(s);
+  const base: QuestionRow[] = composeQuestions(s.items, typeOf(s), lang).map((q) => ({
     id: q.id,
     text: q.text,
+    english: lang === "en" ? null : q.english,
     category: q.category,
     kind: q.kind,
     edited: false,
@@ -133,6 +158,7 @@ export function deriveQuestions(s: Session): QuestionRow[] {
   const custom: QuestionRow[] = s.questions.custom.map((c) => ({
     id: c.id,
     text: c.text,
+    english: null,
     category: null,
     kind: "custom",
     edited: false,
@@ -141,7 +167,7 @@ export function deriveQuestions(s: Session): QuestionRow[] {
     .filter((q) => !removed.has(q.id))
     .map((q) => {
       const edit = s.questions.edits[q.id];
-      return edit === undefined ? q : { ...q, text: edit, edited: true };
+      return edit === undefined ? q : { ...q, text: edit, english: null, edited: true };
     });
   if (s.questions.order) {
     const pos = new Map(s.questions.order.map((id, i) => [id, i]));

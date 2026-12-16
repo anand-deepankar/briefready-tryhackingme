@@ -50,6 +50,23 @@ export const VAGUE_TERMS: VagueTerm[] = [
     "funky",
     "quirky",
     "vibrant",
+    // Hinglish
+    "acchi si|achhi si|achi si|accha sa|achha sa",
+    "badhiya sa|badiya sa|badiya",
+    "sundar",
+    "zabardast|jabardast",
+    "ekdum mast|mast",
+    "classy",
+    // Hindi
+    "मॉडर्न|आधुनिक",
+    "सिंपल|सिम्पल|सादा|सादी",
+    "अच्छा|अच्छी|अच्छे|अच्छी सी",
+    "बढ़िया|बढ़िया|बढ़िया सा",
+    "प्रीमियम",
+    "प्रोफेशनल|पेशेवर",
+    "आकर्षक",
+    "सुंदर|ख़ूबसूरत|खूबसूरत",
+    "स्टाइलिश",
   ].map((p) => ({ pattern: p, category: "style" as const, why: STYLE })),
   // Timing
   ...[
@@ -82,6 +99,20 @@ export const VAGUE_TERMS: VagueTerm[] = [
     "next week",
     "this week",
     "agle hafte",
+    // Hinglish
+    "turant",
+    "jitna jaldi ho sake|jitni jaldi ho sake",
+    "kal tak",
+    "agle mahine|is mahine",
+    "do-teen din|2-3 din|kuch dino(?:n)? mein",
+    "(?:diwali|holi|eid|navratri|dussehra) se pehle",
+    // Hindi
+    "जल्दी से|जल्दी|जल्द|जितना जल्दी हो सके",
+    "तुरंत|फ़ौरन|फौरन",
+    "अगले हफ्ते|अगले हफ़्ते|अगले सप्ताह|इस हफ्ते|इस हफ़्ते",
+    "अगले महीने|इस महीने",
+    "कल तक",
+    "(?:दिवाली|दीवाली|होली|ईद|नवरात्रि|दशहरा|त्योहार) से पहले",
   ].map((p) => ({ pattern: p, category: "deadline" as const, why: TIMING })),
   // Size and quantity
   ...[
@@ -95,6 +126,8 @@ export const VAGUE_TERMS: VagueTerm[] = [
     "and so on",
     "and more",
     "all features",
+    "kuch pages|kuch screens|thode pages|kai pages",
+    "कुछ पेज|कई पेज|थोड़े पेज|कुछ स्क्रीन",
   ].map((p) => ({ pattern: p, category: "size" as const, why: QUANTITY })),
   // Technical and performance
   ...[
@@ -130,6 +163,13 @@ export const VAGUE_TERMS: VagueTerm[] = [
     "open budget",
     "(?:don['’]t|do not) want to spend (?:too )?much",
     "within (?:our|my) budget",
+    // Hinglish
+    "budget flexible hai",
+    "kam budget|budget kam(?: hai)?|kam paise|kam paison",
+    "sasta sa|sasti|saste mein",
+    // Hindi
+    "सस्ता|सस्ते|सस्ती|सस्ते में",
+    "कम बजट|बजट कम|बजट टाइट|टाइट बजट|कम पैसे",
   ].map((p) => ({ pattern: p, category: "budget" as const, why: MONEY })),
 ];
 
@@ -143,7 +183,7 @@ export interface VagueHit {
 
 const COMPILED = VAGUE_TERMS.map((t) => ({
   ...t,
-  re: new RegExp(`(?<![\\p{L}\\p{N}])(?:${t.pattern})(?![\\p{L}\\p{N}])`, "giu"),
+  re: new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])(?:${t.pattern})(?![\\p{L}\\p{M}\\p{N}])`, "giu"),
 }));
 
 /** Finds vague terms. Where matches overlap, the longest wins. */

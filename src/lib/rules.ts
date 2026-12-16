@@ -1,4 +1,5 @@
 import * as chrono from "chrono-node";
+import { durationText, findDurations, findHindiAmounts, findHindiDates, formatRupees } from "./hindi";
 import type { CategoryId, Label } from "./types";
 
 /** A finding from a deterministic rule, before it becomes a ReviewItem. */
@@ -17,8 +18,9 @@ export { maskContacts } from "./privacy";
 // Keyword rules (used on their own in rules-only mode, and to back up the AI)
 // ---------------------------------------------------------------------------
 
+// \p{M} matters for Hindi: Devanagari vowel signs are marks, and a word mustn't be cut before one.
 function wordRe(source: string): RegExp {
-  return new RegExp(`(?<![\\p{L}\\p{N}])(?:${source})(?![\\p{L}\\p{N}])`, "giu");
+  return new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])(?:${source})(?![\\p{L}\\p{M}\\p{N}])`, "giu");
 }
 
 const DELIVERABLES: [string, string][] = [
@@ -26,13 +28,14 @@ const DELIVERABLES: [string, string][] = [
     "e-?commerce (?:web)?site|e-?commerce store|online (?:store|shop)|(?:shopify|woocommerce|woo-?commerce) (?:store|shop|site|website)",
     "Online store (e-commerce site)",
   ],
-  ["menu card(?: design)?|menu design", "Menu card design"],
-  ["landing page", "Landing page"],
+  ["menu card(?: design)?|menu design|मेनू कार्ड", "Menu card design"],
+  ["landing page|लैंडिंग पेज", "Landing page"],
+  ["ऑनलाइन (?:स्टोर|दुकान|शॉप)", "Online store (e-commerce site)"],
   ["web ?app(?:lication)?", "Web app"],
   ["(?:android and ios|ios and android|android|ios|iphone|mobile) apps?", "Mobile app"],
-  ["website|web ?site|site", "Website"],
-  ["apps?", "App"],
-  ["logo", "Logo"],
+  ["website|web ?site|site|वेबसाइट|साइट", "Website"],
+  ["apps?|ऐप|एप|ऐप्लिकेशन|एप्लीकेशन", "App"],
+  ["logo|लोगो", "Logo"],
   ["dashboard", "Dashboard"],
   ["portal", "Portal"],
   ["chat ?bot", "Chatbot"],
@@ -41,30 +44,51 @@ const DELIVERABLES: [string, string][] = [
 ];
 
 const FEATURES: [string, string][] = [
-  ["contact form", "Contact form"],
-  ["book(?:ing)? appointments?|appointment booking|bookings?|book a (?:table|slot|session)", "Booking"],
-  ["online payments?|payments?|upi|pay online|checkout", "Payments"],
-  ["order(?:ing)? (?:\\w+ )?online|online order(?:ing|s)?", "Online ordering"],
-  ["log ?in|sign ?up|user accounts?|members area", "User accounts / login"],
+  ["contact form|संपर्क फ़ॉर्म|संपर्क फॉर्म|कॉन्टैक्ट फॉर्म", "Contact form"],
+  ["sign[- ]?up form|registration form|lead form|enquiry form|inquiry form|admission form", "Sign-up / enquiry form"],
+  ["book(?:ing)? appointments?|appointment booking|bookings?|book a (?:table|slot|session)|बुकिंग", "Booking"],
+  ["order(?:ing)? (?:\\w+ )?online|online order(?:ing|s)?|order kar(?: sake[nt]?| sakein| paye[nt]?| sake)?|ऑर्डर", "Online ordering"],
   ["(?:shopping )?cart", "Shopping cart"],
-  ["reminders?|notifications?", "Reminders / notifications"],
-  ["blog", "Blog"],
-  ["gallery|portfolio", "Gallery / portfolio"],
-  ["(?:show|display) (?:our |the )?menu(?! card| design)|menu(?! card| design)", "Menu"],
+  ["reminders?|notifications?|रिमाइंडर", "Reminders / notifications"],
+  ["blog|ब्लॉग", "Blog"],
+  ["gallery|portfolio|गैलरी", "Gallery / portfolio"],
+  ["(?:show|display) (?:our |the )?menu(?! card| design)|menu(?! card| design)|मेनू(?! कार्ड)", "Menu"],
   ["search", "Search"],
-  ["admin panel|admin dashboard|cms", "Admin panel / CMS"],
   ["google maps?|location map|map", "Map"],
   ["customer reviews|reviews section|testimonials?", "Reviews / testimonials"],
   ["newsletter|email sign-?up", "Newsletter sign-up"],
   ["live chat|whatsapp (?:button|chat)", "Chat"],
-  ["pricing (?:page|section|table)", "Pricing section"],
+  ["pricing (?:page|section|table)|prices? (?:dikhne|dikhe|dikhao|dikhaye)", "Prices shown"],
   ["faq", "FAQ"],
 ];
 
+const PAYMENTS: [string, string][] = [
+  ["cash on delivery|\\bcod\\b", "Cash on delivery"],
+  ["upi", "UPI payments"],
+  ["razorpay|paytm|phonepe|stripe|payu|cashfree|instamojo|paypal", "Payment gateway named"],
+  ["(?:credit|debit) cards?|card payments?", "Card payments"],
+  ["online payments?|payments? online|pay online|payment gateway|checkout|payments?|पेमेंट|भुगतान", "Online payments"],
+];
+
+const ACCOUNTS: [string, string][] = [
+  ["log ?in|sign[- ]?up(?! form)|user accounts?|customer accounts?|members? area|register(?!ation form)|otp|लॉगिन|लॉग इन", "User accounts / login"],
+];
+
+const ADMIN: [string, string][] = [["admin panel|admin dashboard|admin|cms|backend|एडमिन", "Admin panel / CMS"]];
+
+const SHIPPING_RE = wordRe(
+  "home delivery|free delivery|free shipping|deliver(?:y|ies)? (?:across|all over|within|in|to) [^.,;\\n]{1,30}|shipping(?: (?:across|all over|to|within) [^.,;\\n]{1,30})?|courier|होम डिलीवरी|[0-9०-९]+ ?(?:km|किमी|किलोमीटर) (?:तक |के अंदर )?डिलीवरी",
+);
+const RETURNS_RE = wordRe("return policy|returns?(?: and| &) refunds?|refunds?|exchanges?|cancellation policy|cancellations?|रिटर्न|रिफंड|रिफ़ंड");
+const APP_STORE_RE = wordRe("(?:google )?play store(?: account)?|app store(?: account)?|google play(?: account)?");
+const FORMAT_WORD = "png|svg|pdf|jpe?g|eps|vector(?: files?)?|print[- ]ready|source files?|high[- ]res(?:olution)?";
+const FORMATS_RE = wordRe(`(?:${FORMAT_WORD})(?:\\s*(?:,|and|&|/|or)\\s*(?:${FORMAT_WORD}))*`);
+const RIGHTS_RE = wordRe("full (?:rights|ownership|copyright)|copyright|trademark(?:ed)?|ownership|commercial use|exclusive rights|usage rights");
+
 const PLATFORMS: [string, string][] = [
-  ["android and ios|ios and android", "Android and iOS"],
-  ["android", "Android"],
-  ["ios|iphone", "iOS"],
+  ["android and ios|ios and android|एंड्रॉइड और आईफोन", "Android and iOS"],
+  ["android|एंड्रॉइड|एंड्रॉयड", "Android"],
+  ["ios|iphone|आईफोन|आईफ़ोन", "iOS"],
   ["mobile and desktop|desktop and mobile", "Mobile and desktop"],
   ["desktop", "Desktop"],
   ["tablets?", "Tablet"],
@@ -82,6 +106,17 @@ const CONTENT_FROM_RE = wordRe(
   "(?:copy|content|text|photos|images|pictures|logo|product data)\\s+will\\s+(?:come|be provided|be sent|be shared|be supplied)\\s+(?:from|by)\\s+[^.\\n]+",
 );
 
+const ASSET_WORDS = "photos?|pics?|images?|content|text|logo|menu|results|product(?:s)?(?: ki)? list|list|details|prices";
+const CONTENT_HINGLISH_RE = wordRe(
+  `(?:${ASSET_WORDS})(?:\\s+[\\p{L}\\p{N}]+){0,5}?\\s+(?:(?:de|bhej|send kar)\\s*)?(?:dunga|dungi|denge|dega|degi|bhejunga|bhejenge|bhej dunga|bhej denge)`,
+);
+const CONTENT_FROM_SOURCE_RE = wordRe(
+  `(?:${ASSET_WORDS})\\s+(?:[\\p{L}]+\\s+){0,2}?(?:insta(?:gram)?|website|facebook|fb|drive|whatsapp)\\s+se\\s+le\\s*(?:lena|lo|lijiye|lijie)`,
+);
+const CONTENT_HINDI_RE = wordRe(
+  "(?:फोटो|फ़ोटो|तस्वीरें|कंटेंट|टेक्स्ट|लोगो|मेनू|लिस्ट|जानकारी)(?:\\s+[\\p{L}\\p{M}\\p{N}]+){0,5}?\\s+(?:दूंगा|दूँगा|दूंगी|देंगे|भेज दूंगा|भेज दूँगा|भेज देंगे|भेजूंगा|भेजेंगे)",
+);
+
 const CONTENT_CUE = /\b(copy|content|text|photos?|images?|pictures?|logo|assets?)\b/i;
 
 const APPROVAL_RE = wordRe(
@@ -94,7 +129,11 @@ const HOSTING_RE = wordRe(
   "(?:our |existing |own )?(?:domain(?: name)?|hosting|vercel|aws|godaddy|hostinger|wordpress|shopify)(?: account)?",
 );
 
-const PAGE_COUNT_RE = wordRe("\\d+(?:\\s*-\\s*\\d+)?[\\s-]*(?:pages?|screens?|sections?|products?)");
+const SMALL_NUMBER_WORDS =
+  "one|two|three|four|five|six|seven|eight|nine|ten|ek|do|teen|char|chaar|paanch|panch|chhe|saat|aath|nau|das|dus|एक|दो|तीन|चार|पांच|पाँच|छह|सात|आठ|नौ|दस";
+const PAGE_COUNT_RE = wordRe(
+  `(?:[0-9०-९]+(?:\\s*-\\s*[0-9०-९]+)?|${SMALL_NUMBER_WORDS})[\\s-]*(?:pages?|screens?|sections?|products?|concepts?|पेज|पन्ने|स्क्रीन|प्रोडक्ट)`,
+);
 
 const SECTIONS_RE = wordRe("sections?:\\s*[^.\\n]+");
 
@@ -151,7 +190,7 @@ function findRegex(
   return out;
 }
 
-const DEADLINE_CUE = /\b(by|before|on|launch|live|deadline|deliver|ready|due|until|go[- ]live|release)\b/i;
+const DEADLINE_CUE = /\b(by|before|on|launch|live|deadline|deliver|ready|due|until|go[- ]live|release|tak|pehle|chahiye)\b/i;
 const DATE_WORD =
   /(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|monday|tuesday|wednesday|thursday|friday|saturday|sunday|today|tomorrow|tonight|week|month|year|\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4})/i;
 
@@ -231,11 +270,60 @@ export function runRules(text: string, now: Date = new Date()): RuleFinding[] {
       stated,
     ),
     ...findRegex(text, CONTENT_FROM_RE, "content", (m) => `${capitalise(m.replace(/\s+will\s+(come|be provided|be sent|be shared|be supplied)\s+/i, " comes "))}`, stated),
+    ...findRegex(text, CONTENT_HINGLISH_RE, "content", (m) => `Client provides the ${assets(m)}`, stated),
+    ...findRegex(
+      text,
+      CONTENT_FROM_SOURCE_RE,
+      "content",
+      (m) => `Client provides the ${assets(m).replace("pics", "photos")} (take from their ${m.match(/insta(?:gram)?|website|facebook|fb|drive|whatsapp/i)?.[0] ?? "own channels"})`,
+      stated,
+    ),
+    ...findRegex(text, CONTENT_HINDI_RE, "content", () => "Client provides the content", stated),
   ];
   const insideContent = (f: RuleFinding) => content.some((c) => f.start < c.end && c.start < f.end);
+
+  const durations: RuleFinding[] = findDurations(text).map((d) => ({
+    category: "deadline",
+    label: "confirmed",
+    statement: `Ready within ${durationText(d)}`,
+    start: d.start,
+    end: d.end,
+    reason: "A fixed duration is stated. Agree the start date.",
+  }));
+  const hindiDates: RuleFinding[] = findHindiDates(text).map((d) =>
+    d.deadline
+      ? { category: "deadline", label: "confirmed", statement: `Date given: ${d.english}`, start: d.start, end: d.end, reason: "A specific date is stated." }
+      : {
+          category: "deadline",
+          label: "unclear",
+          statement: `Date mentioned: ${d.english}`,
+          start: d.start,
+          end: d.end,
+          reason: "A date is given, but it isn't clear what it is for.",
+        },
+  );
+  const hindiAmounts: RuleFinding[] = findHindiAmounts(text).map((a) => ({
+    category: "budget",
+    label: "confirmed",
+    statement: `Budget: ${a.upTo ? "up to " : ""}${formatRupees(a.rupees)}`,
+    start: a.start,
+    end: a.end,
+    reason: "An amount is stated.",
+  }));
+
   return [
     ...findKeywords(text, DELIVERABLES, "deliverable", stated).filter((f) => !insideContent(f)).slice(0, 2),
-    ...findKeywords(text, FEATURES, "features", stated),
+    ...findKeywords(text, FEATURES, "features", stated).filter((f) => !insideContent(f)),
+    ...findKeywords(text, PAYMENTS, "payments", stated).map((f) =>
+      f.statement === "Payment gateway named" ? { ...f, statement: `Payments through ${text.slice(f.start, f.end)}` } : f,
+    ),
+    ...findKeywords(text, ACCOUNTS, "accounts", stated),
+    ...findKeywords(text, ADMIN, "admin", stated),
+    ...findRegex(text, SHIPPING_RE, "shipping", (m) => `Delivery: ${m}`, stated),
+    ...findRegex(text, RETURNS_RE, "returns", (m) => `Mentions ${m.toLowerCase()}`, stated),
+    ...findRegex(text, APP_STORE_RE, "app_store", (m) => `Publishing: ${m}`, stated),
+    ...findRegex(text, FORMATS_RE, "formats", (m) => `Files: ${m.toUpperCase().replace(/ AND /g, " and ").replace(/ OR /g, " or ")}`, stated),
+    ...findRegex(text, RIGHTS_RE, "usage_rights", (m) => `Rights: ${m}`, stated),
     ...findKeywords(text, PLATFORMS, "platforms", stated).slice(0, 1),
     ...content,
     ...findRegex(
@@ -249,6 +337,7 @@ export function runRules(text: string, now: Date = new Date()): RuleFinding[] {
     ...findRegex(text, HOSTING_RE, "technical", (m) => `Mentions: ${m}`, stated),
     ...findRegex(text, PAGE_COUNT_RE, "size", (m) => `Size: ${m}`, stated),
     ...findRegex(text, SECTIONS_RE, "size", (m) => m.replace(/^sections?:\s*/i, "Sections: "), stated),
+    ...hindiAmounts,
     ...findRegex(
       text,
       BUDGET_RE,
@@ -266,6 +355,9 @@ export function runRules(text: string, now: Date = new Date()): RuleFinding[] {
       (m) => `Budget: ${m.replace(/^budget\s*(?:is|hai|of|:|=)?\s*/i, "")}`,
       "An amount is stated.",
     ),
+    // Durations and Hindi dates come before English date parsing, which would read "in 8 weeks" as a vague date.
+    ...durations,
+    ...hindiDates,
     ...findDates(text, now),
   ];
 }

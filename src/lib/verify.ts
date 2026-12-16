@@ -1,6 +1,6 @@
-import { CATEGORY_ORDER, DECISIONS, unclearQuestionFor } from "./decisions";
+import { categoryRank, decisionFor, detectProjectType, missingQuestionFor, PROJECT_MAPS, unclearQuestionFor } from "./decisions";
 import type { RuleFinding } from "./rules";
-import type { CategoryId, ReviewItem } from "./types";
+import type { CategoryId, ProjectType, ReviewItem } from "./types";
 import { findVagueTerms } from "./vague";
 
 /** An item as the AI returned it, before verification. */
@@ -19,10 +19,21 @@ export function newId(prefix = "i"): string {
   return `${prefix}${Date.now().toString(36)}${counter.toString(36)}`;
 }
 
+// Devanagari letters with a nukta written as one character, mapped to the base letter.
+const NUKTA_LETTERS: Record<string, string> = {
+  "\u0958": "\u0915", "\u0959": "\u0916", "\u095A": "\u0917", "\u095B": "\u091C",
+  "\u095C": "\u0921", "\u095D": "\u0922", "\u095E": "\u092B", "\u095F": "\u092F",
+};
+
+/** One character, normalised; "" means skip it (so a dropped nukta or joiner still matches). */
 function normaliseChar(c: string): string {
   if (/[‘’‚‛′]/.test(c)) return "'";
   if (/[“”„‟″]/.test(c)) return '"';
   if (/[‐-―−]/.test(c)) return "-";
+  if (c === "\u093C" || c === "\u200C" || c === "\u200D") return ""; // nukta, zero-width (non-)joiner
+  if (c === "\u0901") return "\u0902"; // chandrabindu ≈ anusvara
+  if (c === "\u0964") return "."; // danda
+  if (NUKTA_LETTERS[c]) return NUKTA_LETTERS[c];
   return c.toLowerCase();
 }
 
@@ -40,8 +51,10 @@ function normaliseWithMap(text: string): { norm: string; map: number[] } {
       lastWasSpace = true;
       continue;
     }
+    const n = normaliseChar(ch);
+    if (!n) continue;
     lastWasSpace = false;
-    norm += normaliseChar(ch);
+    norm += n;
     map.push(i);
   }
   return { norm, map };
@@ -52,7 +65,7 @@ function normaliseWithMap(text: string): { norm: string; map: number[] } {
  * which is how an invented or paraphrased "quote" is caught.
  */
 export function locateQuote(text: string, quote: string): [number, number] | null {
-  const q = quote.trim().replace(/^["'“”‘’]+|["'“”‘’.,;:!?]+$/g, "").trim();
+  const q = quote.trim().replace(/^["'“”‘’]+|["'“”‘’.,;:!?।]+$/g, "").trim();
   if (q.length < 2) return null;
   const exact = text.indexOf(q);
   if (exact >= 0) return [exact, exact + q.length];
@@ -79,21 +92,76 @@ function covers(outer: [number, number] | null, inner: [number, number]): boolea
 export interface VerifyOutput {
   items: ReviewItem[];
   droppedQuotes: number;
+  projectType: ProjectType;
+}
+
+// Words that show a quote is about a decision. Used only to settle a quote the
+// model attached to several unrelated decisions.
+const RELEVANT: Record<CategoryId, RegExp> = {
+  deliverable: /website|site|app|store|shop|logo|design|page|portal|brochure|card|dashboard|वेबसाइट|ऐप|लोगो|स्टोर/i,
+  size: /\d|pages?|screens?|products?|items?|sections?|concepts?|one-page|single page|pieces|पेज|स्क्रीन/i,
+  features: /book|order|form|login|search|blog|menu|gallery|portal|upload|cart|remind|notif|chat|map|review|testimonial|track/i,
+  content: /photo|image|picture|text|copy|content|logo|video|description|price list|catalog|फोटो|फ़ोटो|कंटेंट/i,
+  style: /look|style|design|colou?r|modern|simple|premium|clean|minimal|elegant|theme|font|brand|calm|fun|sa\b|लुक|डिज़ाइन/i,
+  platforms: /mobile|phone|desktop|tablet|android|ios|iphone|browser|device|मोबाइल/i,
+  deadline: /date|\bby\b|before|till|until|launch|live|ready|week|month|\bday|friday|monday|tuesday|wednesday|thursday|saturday|sunday|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|deadline|asap|quick|soon|jaldi|tak|mahine|hafte|तक|जल्दी|महीने|हफ्ते/i,
+  budget: /budget|₹|\brs\b|inr|\$|lakh|\d\s?k\b|hazaa?r|cost|price|spend|cheap|afford|बजट|हज़ार|हजार|लाख|रुपये/i,
+  responsibilities: /approv|review|sign.?off|manager|team|owner|responsib|मंज़ूरी/i,
+  technical: /domain|hosting|server|database|integrat|connect|api|shopify|wordpress|woocommerce|system|software|secure|fast|seo|\.in\b|\.com\b/i,
+  done: /done|finish|complete|revision|round|sign.?off|accept|test/i,
+  after_launch: /after launch|maintenance|support|update|training|bug/i,
+  payments: /pay|upi|razorpay|card|cash on delivery|\bcod\b|gateway|checkout|stripe|paytm|पेमेंट|भुगतान/i,
+  shipping: /deliver|shipping|courier|\bkm\b|pin ?code|across india|dispatch|डिलीवरी/i,
+  returns: /return|refund|exchange|cancel/i,
+  accounts: /log ?in|sign ?up|account|otp|member|register|लॉगिन/i,
+  admin: /admin|dashboard|manage|cms|panel|backend/i,
+  app_store: /play store|app store|google play|publish|developer account/i,
+  formats: /png|svg|pdf|jpe?g|\.ai\b|vector|print|source file|format/i,
+  usage_rights: /rights?|ownership|\bown\b|copyright|trademark|licen[cs]e|usage|commercial/i,
+};
+
+/**
+ * The model sometimes attaches one phrase to several unrelated decisions (for
+ * example "We need it by Friday" as content, approvals and after-launch). When a
+ * quote is used for more than one decision, keep it only where it's relevant.
+ */
+export function dropMisfiled<T extends { category: CategoryId; quote: string | null }>(items: T[]): T[] {
+  const byQuote = new Map<string, T[]>();
+  for (const it of items) {
+    if (!it.quote) continue;
+    const key = it.quote.toLowerCase().replace(/\s+/g, " ").trim();
+    byQuote.set(key, [...(byQuote.get(key) ?? []), it]);
+  }
+  const drop = new Set<T>();
+  for (const group of byQuote.values()) {
+    const cats = new Set(group.map((g) => g.category));
+    if (cats.size < 2) continue;
+    const relevant = group.filter((g) => RELEVANT[g.category].test(g.quote ?? ""));
+    const keep = relevant.length ? relevant : [group[0]];
+    for (const g of group) if (!keep.includes(g)) drop.add(g);
+  }
+  return items.filter((i) => !drop.has(i));
 }
 
 /**
  * Turns AI output and rule findings into checked review items:
  * 1. every AI quote must be found in the request, or the item is dropped;
+ *    a quote attached to unrelated decisions is kept only where it belongs;
  * 2. rule findings fill in what the AI didn't cover;
  * 3. vague terms become Unclear (and downgrade a Confirmed item of the same category);
- * 4. any of the 12 decisions with nothing behind it becomes Missing.
+ * 4. every decision the project type must settle, with nothing behind it, becomes Missing.
  */
-export function buildItems(text: string, aiItems: RawAiItem[], rules: RuleFinding[]): VerifyOutput {
+export function buildItems(
+  text: string,
+  aiItems: RawAiItem[],
+  rules: RuleFinding[],
+  typeOverride?: ProjectType,
+): VerifyOutput {
   const items: ReviewItem[] = [];
   let droppedQuotes = 0;
 
   // 1. Verified AI items.
-  for (const raw of aiItems) {
+  for (const raw of dropMisfiled(aiItems)) {
     const span = locateQuote(text, raw.quote);
     if (!span) {
       droppedQuotes++;
@@ -148,6 +216,7 @@ export function buildItems(text: string, aiItems: RawAiItem[], rules: RuleFindin
     if (sameCategoryConfirmed) {
       sameCategoryConfirmed.label = "unclear";
       sameCategoryConfirmed.reason = `Uses the vague term “${hit.term}”. ${hit.why}`;
+      sameCategoryConfirmed.question = "";
       continue;
     }
     items.push({
@@ -164,40 +233,51 @@ export function buildItems(text: string, aiItems: RawAiItem[], rules: RuleFindin
     });
   }
 
+  const projectType = typeOverride ?? detectProjectType(items).type;
+
   // Questions for unclear items that don't have one yet.
   for (const it of items) {
     if (it.label === "unclear" && !it.question) {
-      it.question = unclearQuestionFor(it.category, [it.quote ?? ""]);
+      it.question = unclearQuestionFor(it.category, [it.quote ?? ""], projectType);
     }
   }
 
-  // 4. Coverage of the 12 decisions.
-  for (const d of DECISIONS) {
-    if (items.some((it) => it.category === d.id)) continue;
-    items.push({
+  // 4. Coverage of the decisions this kind of project needs.
+  return { items: applyCoverage(items, projectType), droppedQuotes, projectType };
+}
+
+/**
+ * Re-checks coverage for a project type: drops the automatic Missing points
+ * the type doesn't need, and adds one for each required decision with nothing
+ * behind it. Points the user wrote or edited are never touched.
+ */
+export function applyCoverage(items: ReviewItem[], type: ProjectType): ReviewItem[] {
+  const kept = items.filter((it) => !(it.label === "missing" && it.source === "rule" && !it.edited));
+  for (const id of PROJECT_MAPS[type].required) {
+    if (kept.some((it) => it.category === id)) continue;
+    kept.push({
       id: newId(),
-      category: d.id,
+      category: id,
       label: "missing",
-      statement: d.label,
+      statement: decisionFor(id, type).label,
       quote: null,
       span: null,
       reason: "Not mentioned in the request.",
-      question: d.missingQuestion,
+      question: missingQuestionFor(id, type),
       source: "rule",
       edited: false,
     });
   }
-
-  return { items: sortItems(items), droppedQuotes };
+  return sortItems(kept, type);
 }
 
 const LABEL_ORDER = { confirmed: 0, unclear: 1, missing: 2 } as const;
 
-export function sortItems(items: ReviewItem[]): ReviewItem[] {
+export function sortItems(items: ReviewItem[], type: ProjectType = "website"): ReviewItem[] {
   return [...items].sort(
     (a, b) =>
       LABEL_ORDER[a.label] - LABEL_ORDER[b.label] ||
       (a.span?.[0] ?? Infinity) - (b.span?.[0] ?? Infinity) ||
-      CATEGORY_ORDER[a.category] - CATEGORY_ORDER[b.category],
+      categoryRank(a.category, type) - categoryRank(b.category, type),
   );
 }

@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { Redis } from "@upstash/redis";
 import { z } from "zod";
 import { createLimiter, memoryStore, type CounterStore, type Limiter } from "../ratelimit";
-import { CATEGORY_IDS } from "../types";
+import { CATEGORY_IDS, LANGS, PROJECT_TYPES } from "../types";
 
 const str = (max: number) => z.string().max(max);
 
@@ -16,8 +16,9 @@ const Item = z.object({
   span: z.tuple([z.number().int().min(0), z.number().int().min(0)]).nullable(),
   reason: str(400),
   question: str(600),
-  source: z.enum(["ai", "rule", "user"]),
+  source: z.enum(["ai", "rule", "user", "reply"]),
   edited: z.boolean(),
+  replyId: str(60).optional(),
 });
 
 /** The parts of a session the owner may change. The analysed request itself is kept from the server copy. */
@@ -39,6 +40,8 @@ export const SessionEdits = z.object({
   progress: z
     .object({ dueAt: z.number().int().min(0).max(4_102_444_800_000).nullable() })
     .optional(),
+  projectType: z.enum(PROJECT_TYPES).nullable().optional(),
+  questionLang: z.enum(LANGS).nullable().optional(),
 });
 
 export function clientIp(request: Request): string {

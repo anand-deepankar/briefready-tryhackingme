@@ -1,5 +1,5 @@
 import { businessName } from "./history";
-import type { ReviewItem } from "./types";
+import type { ProjectType, ReviewItem } from "./types";
 
 /**
  * A rough picture of the project, built ONLY from Confirmed points.
@@ -84,13 +84,18 @@ function kindOf(text: string): SketchKind {
   return "unknown";
 }
 
-export function buildSketch(items: ReviewItem[], request: string): SketchModel {
+const KIND_FOR_TYPE: Record<ProjectType, SketchKind> = { website: "website", store: "store", app: "app", design: "design" };
+
+export function buildSketch(items: ReviewItem[], request: string, projectType?: ProjectType): SketchModel {
   const confirmed = items.filter((i) => i.label === "confirmed");
   const by = (cat: ReviewItem["category"]) => confirmed.filter((i) => i.category === cat);
 
   const deliverables = by("deliverable");
   const deliverableText = deliverables.map((d) => `${d.statement} ${d.quote ?? ""}`).join(" ");
-  const kind = deliverables.length ? kindOf(deliverableText) : "unknown";
+  const detectedKind = deliverables.length ? kindOf(deliverableText) : "unknown";
+  // The chosen project type decides the frame; a landing page stays a landing page within "website".
+  const kind: SketchKind =
+    projectType && !(projectType === "website" && detectedKind === "landing") ? KIND_FOR_TYPE[projectType] : detectedKind;
 
   const sizeItems = by("size");
   // A confirmed size like "Sections: hero, features, FAQ" or "5 pages: Home, Menu, Contact" gives the page list.
@@ -108,7 +113,7 @@ export function buildSketch(items: ReviewItem[], request: string): SketchModel {
 
   const seen = new Set<string>();
   const features: SketchFeature[] = [];
-  for (const f of by("features")) {
+  for (const f of [...by("features"), ...by("payments"), ...by("accounts"), ...by("shipping")]) {
     const type = featureType(`${f.statement} ${f.quote ?? ""}`);
     const key = type === "generic" ? f.statement.toLowerCase() : type;
     if (seen.has(key)) continue;
@@ -129,6 +134,10 @@ export function buildSketch(items: ReviewItem[], request: string): SketchModel {
   if (isOpen("style")) open.push("Look and feel");
   if (isOpen("content")) open.push("Who provides text and photos");
   if (isOpen("platforms") && kind !== "design") open.push("Devices");
+  if (kind === "store" && isOpen("payments")) open.push("Payments");
+  if (kind === "store" && isOpen("shipping")) open.push("Delivery");
+  if (kind === "app" && isOpen("accounts")) open.push("Sign-up and login");
+  if (kind === "design" && isOpen("formats")) open.push("File formats");
   if (isOpen("deadline")) open.push("Deadline");
   if (isOpen("budget")) open.push("Budget");
 

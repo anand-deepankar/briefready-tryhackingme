@@ -52,13 +52,15 @@ ${DECISIONS.map((d) => `- ${d.id}: ${d.hint}`).join("\n")}
 
 Rules:
 1. Extract each distinct point the request states. Never infer, assume or fill gaps. If something is not written, leave it out (missing decisions are handled elsewhere).
-2. "quote" MUST be copied character-for-character from the request: a short exact substring (2 to 120 characters). Never paraphrase or fix spelling inside a quote.
-3. label "confirmed" only when the request states the point concretely (e.g. "show our menu", "Budget is around ₹40,000", "launch before 15 March 2027").
-4. label "unclear" when it is mentioned but vague, relative, subjective or contradictory (e.g. "modern", "quickly", "a few pages", "cheap but premium").
-5. "statement": a short neutral restatement, at most 12 words, adding no new facts.
-6. "reason": why this label, at most 15 words.
-7. "question": for unclear items, one short, polite, plain-language question to the client. For confirmed items use "".
-8. At most 20 items. The request may be in English, Hindi or Hinglish; write statements, reasons and questions in English.`;
+2. "quote" MUST be copied character-for-character from the request: a short exact substring (2 to 120 characters), in the request's own script (Devanagari stays Devanagari). Never paraphrase, translate or fix spelling inside a quote.
+3. Put each point under the ONE category it is about. Use a quote for a second category only if it clearly states that too. Never attach a phrase to a category it says nothing about just to cover it.
+4. Use the specific categories where they fit: how customers pay goes under payments (not features); delivery areas and shipping under shipping; sign-up and login under accounts; admin panels under admin; app store publishing under app_store; file types under formats; rights and ownership under usage_rights; revision rounds under done.
+5. label "confirmed" only when the request states the point concretely (e.g. "show our menu", "Budget is around ₹40,000", "launch before 15 March 2027", "ready in 8 weeks", "do mahine mein").
+6. label "unclear" when it is mentioned but vague, relative to an unknown date, subjective or contradictory (e.g. "modern", "quickly", "by Friday", "a few pages", "cheap but premium", "jaldi", "simple sa").
+7. "statement": a short neutral restatement in English, at most 12 words, adding no new facts.
+8. "reason": why this label, in English, at most 15 words.
+9. "question": for unclear items, one short, polite, plain-language question to the client in English. For confirmed items use "".
+10. At most 20 items. The request may be in English, Hindi (Devanagari) or Hinglish.`;
 
 export class LlmError extends Error {
   constructor(

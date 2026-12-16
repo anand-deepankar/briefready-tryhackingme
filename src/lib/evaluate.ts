@@ -10,7 +10,7 @@ export type Short = "C" | "U" | "M";
 export interface LabelledRequest {
   id: string;
   text: string;
-  labels: Record<CategoryId, Short>;
+  labels: Partial<Record<CategoryId, Short>>;
   vague: string[];
 }
 export interface OutputItem {
@@ -71,13 +71,14 @@ export function score(labelled: LabelledRequest[], outputs: RunOutput[]): Scores
     const out = outputs.find((o) => o.id === req.id);
     if (!out) throw new Error(`No output for ${req.id}`);
     const wrong: Scores["perRequest"][number]["wrong"] = [];
-    for (const cat of CATEGORY_IDS) {
-      const expected = req.labels[cat];
+    const cats = CATEGORY_IDS.filter((c) => req.labels[c] !== undefined);
+    for (const cat of cats) {
+      const expected = req.labels[cat] as Short;
       const got = decisionLabel(out.items, cat);
       confusion[expected][got]++;
       if (expected !== got) wrong.push({ decision: cat, expected, got });
     }
-    perRequest.push({ id: req.id, correct: CATEGORY_IDS.length - wrong.length, wrong });
+    perRequest.push({ id: req.id, correct: cats.length - wrong.length, wrong });
 
     // A vague phrase counts as caught if an Unclear point quotes it.
     const unclearQuotes = out.items.filter((i) => i.label === "unclear" && i.quote).map((i) => norm(i.quote!));
@@ -94,7 +95,7 @@ export function score(labelled: LabelledRequest[], outputs: RunOutput[]): Scores
   const col = (got: Short) => confusion.C[got] + confusion.U[got] + confusion.M[got];
   const row = (exp: Short) => confusion[exp].C + confusion[exp].U + confusion[exp].M;
   const correct = confusion.C.C + confusion.U.U + confusion.M.M;
-  const decisions = labelled.length * CATEGORY_IDS.length;
+  const decisions = labelled.reduce((n, r) => n + Object.keys(r.labels).length, 0);
   return {
     requests: labelled.length,
     decisions,

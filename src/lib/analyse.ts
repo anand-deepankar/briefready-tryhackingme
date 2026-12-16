@@ -1,3 +1,4 @@
+import { detectLanguage } from "./language";
 import { extractWithAi } from "./llm";
 import { maskContacts, runRules } from "./rules";
 import type { AnalysisResult } from "./types";
@@ -36,13 +37,15 @@ export async function analyseRequest(input: string, opts: AnalyseOptions = {}): 
     notice = "AI analysis isn’t set up on this server, so this review used built-in rules only.";
   }
 
-  const { items, droppedQuotes } = buildItems(text, aiItems, rules);
+  const { items, droppedQuotes, projectType } = buildItems(text, aiItems, rules);
   return {
     request: text,
     items,
     mode: model ? "ai" : "rules",
     model,
     notice,
+    projectType,
+    language: detectLanguage(text),
     stats: { droppedQuotes, maskedContacts: count, ms: Date.now() - t0 },
   };
 }

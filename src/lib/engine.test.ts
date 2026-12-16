@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { analyseRequest } from "./analyse";
 import { composeBrief, composeChecklist, composeQuestions, TBC } from "./compose";
-import { DECISIONS } from "./decisions";
+import { PROJECT_MAPS } from "./decisions";
 import { maskContacts } from "./rules";
 import { SAMPLES } from "./samples";
 import { locateQuote } from "./verify";
@@ -93,7 +93,7 @@ describe("rules-only analysis", () => {
     const unclear = r.items.filter((i) => i.label === "unclear").map((i) => i.quote);
     expect(unclear).toEqual(["modern", "quickly"]);
     // Every decision is accounted for.
-    for (const d of DECISIONS) expect(r.items.some((i) => i.category === d.id)).toBe(true);
+    for (const id of PROJECT_MAPS.website.required) expect(r.items.some((i) => i.category === id)).toBe(true);
   });
 
   it("never puts unconfirmed details into the brief", async () => {
