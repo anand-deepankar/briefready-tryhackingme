@@ -2,7 +2,7 @@
 
 **Turn a vague project request into a brief you can trust. Every fact is quoted, every gap becomes a question, and nothing is assumed.**
 
-Team **Byte by Byte** · TryHackingMe Hackathon, Round 2 (The Build)
+Team **Byte by Byte**, TryHackingMe Hackathon, Final Round
 
 **Live app:** https://briefready-tryhackingme.vercel.app
 
@@ -10,70 +10,72 @@ Team **Byte by Byte** · TryHackingMe Hackathon, Round 2 (The Build)
 
 ## The problem
 
-Freelancers and small teams get project requests like *“Build a modern website quickly.”* Pages, features, content, deadline, budget and what “done” means are left out. Each side fills the gaps with its own assumptions, and the mismatch shows up late as rework, unpaid work and disputes. A tool that “helpfully” fills those gaps makes it worse, because a guess then looks like an agreed fact.
+Freelancers and small teams get project requests like *“Build a modern website quickly.”* The request leaves out the pages, features, content, deadline and budget, and what “done” means. Each side fills the gaps with its own assumptions, and the mismatch shows up late as rework, unpaid work and disputes. A tool that “helpfully” fills those gaps makes things worse, because a guess then looks like an agreed fact.
+
+## Try it in two minutes
+
+1. Open the live app, pick **Try an example…** (or paste any request, in English, Hinglish or Hindi) and press **Review this request**.
+2. Click a highlight in the original request to see its point. Change anything that’s wrong.
+3. If the request is for a store, an app or a logo, check that **Project type** says so. If not, switch it with one click and watch the Missing points change.
+4. Open **Questions**, then **Send as answer link**, then **Create answer link**. Open the link on your phone or in a private window, answer a couple of questions as the client and press **Send answers**.
+5. Back in **Replies**, press **Check for answers**, then **Accept** an answer. The point turns Confirmed with the client’s words, and the brief, checklist, questions, progress and sketch all update.
+
+No account is needed for any of this.
 
 ## What BriefReady does
 
-Paste one request and get, in seconds:
+Paste one request and you get, in seconds:
 
-1. **A side-by-side review.** The original request is on the left with highlights. Every point is on the right, labelled **Confirmed**, **Unclear** or **Missing**, with the client’s exact words. Clicking a highlight jumps to its point, and “Show in request” jumps back.
-2. **An editable draft brief** covering 12 standard project decisions. Only confirmed details are filled in; everything else reads **“To be confirmed”**. The original request is quoted at the end.
-3. **A deliverables checklist**: what was confirmed to deliver, plus what to confirm before starting.
-4. **Prioritised client questions**: at most 7 shown, ranked by impact on scope, price and timeline, ready to copy as an email or chat message.
+1. **A side-by-side review.** The original request is on the left with highlights. Every point is on the right, labelled **Confirmed**, **Unclear** or **Missing**, with the client’s exact words. Click a highlight to jump to its point, or **Show in request** to jump back.
+2. **Checks that fit the job.** Websites, online stores, mobile apps and branding/design work each have their own decisions. A store is asked about payments, delivery and returns, an app about logins, an admin panel and app-store publishing, and a logo about file formats and usage rights. The type is detected from the request, and you can change it in one click.
+3. **An editable draft brief.** Only confirmed details are filled in. Everything else reads **“To be confirmed”**.
+4. **A deliverables checklist**: what was confirmed to deliver, plus what to confirm before starting.
+5. **Prioritised client questions**: at most 7 shown, ranked by impact on scope, price and timeline. You can copy them as an email or chat message **in English, Hinglish or Hindi**, with the English kept alongside for you.
+6. **The client-reply loop.** Send the client a private answer link, or paste their reply. Each answer is checked the same way as the request: a clear answer becomes Confirmed with a quote from the reply, and a still-vague answer stays Unclear. You accept or reject each change, and nothing changes until you do.
+7. **A rough project sketch**: a wireframe of the site, store, app or design built **only from confirmed details**. Open decisions show as hatched “to be confirmed” blocks.
+8. **Live project progress**: the checklist doubles as checkpoints, with a progress bar and a delivery countdown that people following the project see update on their own.
+9. **Private messages** between a client and the owner, with live replies and a link to continue the conversation on another device.
+10. **Previous requests**: an opt-in shared history. Anyone can open these requests read-only. Only the owner, signed in with a password, can change or delete them.
 
-Everything is editable. You can change any label or wording, remove or add points, edit any brief line, tick checklist items, and reorder or add questions. Your edits are marked, and every section has copy buttons.
+Everything is editable: labels, wording, brief lines, checklist items and questions. Your edits are marked, and every section has copy buttons.
 
-5. **A rough project sketch** at the bottom: a wireframe of how the website, app or design might look, built **only from confirmed details**. Anything still open shows as a hatched “to be confirmed” block, and the sketch fills in as points are confirmed.
-6. **Live project progress**: the checklist doubles as checkpoints. As the owner ticks them, everyone following the project sees a progress bar move and a countdown to the expected delivery ("Sit tight: your website is coming in 2 days 5 hours"). Viewers’ pages refresh on their own every 15 seconds.
-7. **Private messages**: a “Message us” button on every page. Clients leave their name, email or phone and a message (optionally about the request they’re viewing), and replies appear in the same chat. Only that client’s browser and the owner can see a conversation. Signed in, the owner gets an inbox with unread counts and tap-to-email, call or WhatsApp links. Optional direct WhatsApp and email buttons appear for clients if configured.
-8. **Previous requests**: a pop-up listing every request added to the shared history. Anyone can open them (read-only) and review new ones. **Only the owner**, signed in with a password, can change or delete saved requests.
+## Round 3: the three improvements
 
-## Completed features (Round 2)
+These are the three improvements committed at the end of Round 2, delivered as written.
 
-| Capability from the problem statement | Status |
+| Committed | Delivered |
 |---|---|
-| Accept one pasted request (8,000-character limit) and show the original alongside the review | ✅ |
-| Extract deliverables, features, constraints, dates and responsibilities into 12 decision categories | ✅ |
-| Label each point Confirmed / Unclear / Missing with the exact phrase it came from | ✅ |
-| Flag vague terms (“modern”, “ASAP”, “cheap”, Hinglish “jaldi”, “simple sa”…) and unsettled decisions | ✅ |
-| Editable brief and checklist built from confirmed details only, gaps marked “To be confirmed” | ✅ |
-| Short, prioritised, copyable client questions (email or chat format) | ✅ |
-| **Quote verification:** AI points whose quote isn’t in the request are dropped | ✅ |
-| **12-point decision coverage:** anything not mentioned becomes Missing | ✅ |
-| Rules-only fallback when the AI is unavailable, with a clear banner | ✅ |
-| Personal details masked before analysis (contacts, ID and bank numbers, passwords, labelled names and addresses) | ✅ |
-| Results saved in the browser only; works on mobile; keyboard and screen-reader friendly | ✅ |
-| 8 built-in example requests, including Hinglish, contradictory and prompt-injection cases | ✅ |
-| Rough project sketch (website, mobile app or design) from confirmed details only | ✅ |
-| Shared “Previous requests” history; viewers read-only, owner can edit (auto-saved) and delete | ✅ |
-| Owner sign-in: password, signed httpOnly cookie, login throttling; server enforces every permission | ✅ |
-| Live progress: checkpoints, progress bar, delivery countdown, auto-refresh for viewers | ✅ |
-| Private client-to-owner messages with live replies, unread badges and an owner inbox | ✅ |
+| **1. Client-reply loop.** A private answer link per request where the client answers in place, or the freelancer pastes the reply. Answers checked like requests. Answered points turn Confirmed with a quote from the reply; vague answers stay Unclear; everything updates once the owner approves. | **Done.** The client gets a phone-first answer page in their own language, with one-tap “Not sure yet” and “You decide”, drafts saved on their device, and protection against double submits. A pasted reply goes through the same rules, AI and quote check as a request. Numbered replies (“1. 25k 2. by 15 Jan”) are matched to the questions in order. A budget needs an amount and a deadline needs a date; “not sure yet” stays open; “you decide” is flagged as left to you. Accept or reject each change, or accept all clear answers at once. A new budget or deadline replaces the old one, and rejected answers don’t come back. Only hashes of the link keys are stored, the questions and answers expire after 30 days, and history viewers never see raw replies. |
+| **2. Decision maps per project type.** Websites, online stores, mobile apps and branding/design each with their own decisions, questions, checklists and sketches. Type detected from the confirmed deliverable and changeable in one click. | **Done.** Website 12 decisions; store 14 (adds payments, delivery and shipping, returns and refunds); app 15 (adds Android/iOS, sign-up and login, admin panel, app-store publishing); design 10 (adds file formats and usage rights, drops platforms and hosting). Each type has its own labels (“Products and categories”, “Screens”, “Concepts and pieces”), priorities, checklist lines and sketch blocks. Switching type re-checks only the automatic Missing points and keeps everything you edited. Project type was detected correctly for 12 of 12 requests in the held-out evaluation. |
+| **3. Hindi and Hinglish, both ways.** Devanagari and romanised Hinglish in the rules and quote checks, Hindi dates and amounts, and questions in the client’s language with English alongside. | **Done.** Language detection; Devanagari and Hinglish rules for deliverables, features, payments, content, platforms and sizes; amounts in words (“pachaas hazaar tak” becomes up to ₹50,000, “डेढ़ लाख” ₹1,50,000); durations (“do mahine mein”); Hindi month dates (“15 जनवरी 2027 तक”); Hindi and Hinglish vague words (“जल्दी”, “सस्ता सा”, “agle hafte”). Quote matching tolerates nukta and spelling variants. Every client question exists in English, Hinglish and Hindi (templates, not machine translation), and the answer page is in the client’s language too. Language was detected correctly for 12 of 12 held-out requests. |
+
+**Also since Round 2:** the results screen was reorganised so the review starts right after a compact header (it used to start below the fold, and a screen and a half down on phones), with a short three-step guide for first-time users. The client’s own vague words now rank above gaps of the same weight. A follow-up asks how to check quality words like “fast” and “SEO-friendly”. Client replies are hidden from shared-history viewers. Long pasted text tells you what was cut, and a damaged saved review no longer breaks the page.
 
 ## How it works
 
 ```
-Pasted request
+Pasted request (or a client's reply)
    │
    ▼
-A. Pre-process (code)   mask emails/phones · vague-term list · keyword rules · date parsing (chrono-node)
+A. Pre-process (code)   mask personal details · detect language (English / Hinglish / Hindi) · keyword, amount and date rules
    │
    ▼
 B. Extract (AI)         Groq openai/gpt-oss-120b, strict JSON schema: category, label, exact quote, reason, question
-   │                    backup: gpt-oss-20b · if both fail: rules only
+   │                    for a reply, the questions that were asked go with it · backup gpt-oss-20b · else rules only
    ▼
-C. Verify (code)        each quote must exist in the request, or the point is dropped
-   │                    vague words force “Unclear” · rule findings fill gaps the AI missed
+C. Verify (code)        each quote must exist in the text, or the point is dropped
+   │                    vague words force “Unclear” · a quote reused for unrelated decisions is kept only where it fits
    ▼
-D. Coverage (code)      any of the 12 decisions with no supporting text → “Missing”
+D. Coverage (code)      detect the project type · every decision that type needs with no supporting text → “Missing”
    │
    ▼
-E. Compose (code)       brief + checklist from Confirmed only · questions ranked by tier
+E. Compose (code)       brief + checklist from Confirmed only · questions ranked by tier, in the chosen language
+   │
+   ▼
+F. Reply loop           answers → proposed changes → owner accepts or rejects → review, brief, checklist, sketch update
 ```
 
-**Why the hybrid?** Language models understand loose wording well but can produce plausible details that aren’t in the text. Steps C and D turn the problem statement’s key rule, *don’t present assumptions as facts*, into code that runs every time.
-
-The 12 decisions: deliverable, size, features, content and assets, style, platforms, deadline, budget, responsibilities and approvals, technical setup, definition of done, and after launch. Tier 1 (scope, price, time) questions are asked first.
+**Why the hybrid?** Language models understand loose wording well, but they can produce plausible details that aren’t in the text. Steps C and D turn the problem statement’s key rule, *don’t present assumptions as facts*, into code that runs every time. The same steps check a client’s reply, so an answer can’t become a fact without the client’s own words behind it.
 
 ## Tech stack
 
@@ -82,101 +84,119 @@ The 12 decisions: deliverable, size, features, content and assets, style, platfo
 | Framework | Next.js 16 (App Router) + React 19 + TypeScript |
 | Styling | Tailwind CSS 4; Cormorant Garamond + Manrope (self-hosted via Fontsource) |
 | AI | Groq API: `openai/gpt-oss-120b` (structured outputs, strict mode), backup `openai/gpt-oss-20b` |
-| Validation | Zod (AI output is rejected unless it matches the schema) |
-| Dates | chrono-node |
-| Tests | Vitest (engine unit tests) + Playwright browser checks during development |
+| Validation | Zod (AI output and every API body are rejected unless they match a schema) |
+| Dates | chrono-node, plus our own Hindi and Hinglish date, duration and amount parsing |
+| Tests | Vitest (unit tests, labelled evaluation) + Playwright (Python) browser and API suites |
 | Hosting | Vercel |
-| Storage | Shared history in Upstash Redis (via Vercel Storage); falls back to temporary server memory. Working copy in the user’s browser |
-| Auth | Owner password → HMAC-signed, httpOnly, SameSite=Strict cookie |
+| Storage | Upstash Redis (shared history, messages, answer links, rate limits); falls back to server memory. The working copy of a review stays in the user’s browser |
+| Auth | Owner password → HMAC-signed, httpOnly, SameSite=Strict cookie. Answer links and chats use random keys, stored only as hashes |
 
 ## Privacy and security
 
-- **Sharing is opt-in.** A checkbox under the request box, unticked by default, adds the request to the shared history, which anyone using the site can view. The API also saves nothing unless asked to. Without the tick, nothing is kept on the server.
-- **Personal details are masked** before any text reaches the AI provider, the shared history or browser storage: emails, phone numbers, UPI IDs, GSTIN, PAN, Aadhaar, card and bank account numbers, IFSC codes, pasted passwords and API keys, and names or addresses the client labels (“My name is…”, “Address: …”, email sign-offs). Ordinary wording such as budgets, dates, page counts, business names and social handles is left alone; [`src/lib/engine.test.ts`](src/lib/engine.test.ts) checks both sides.
-- **Only the owner can change or delete** saved requests. The server checks a signed owner cookie on every change, so hiding buttons isn’t the only protection. Five wrong passwords from one address lock sign-in for 15 minutes.
-- **Messages are private.** Each conversation is tied to a random secret key kept in the client’s browser; only a hash of it is stored. Only that browser and the signed-in owner can read it. Message posting is rate-limited and has a hidden spam trap.
-- **No accounts for visitors.** Nothing is logged except timings and errors.
-- **Groq** is used because its free tier needs no card and, per Groq, it does not train on API inputs or keep inference data by default.
-- **API key server-side only** (`GROQ_API_KEY` environment variable). It is never sent to the browser or committed.
-- **Prompt-injection resistant.** The request is wrapped as data, output must match a strict schema, and quote verification means injected text can’t create unquoted “facts”.
-- **Built-in examples reuse a stored AI result for 24 hours**, so the visitors and judges who try them don’t use up the free Groq allowance. Only the examples are cached, and only full AI results; nothing a visitor types is stored unless they choose to share it.
-- Input limit (8,000 characters) and rate limits per address: 30 analyses and 15 messages per 10 minutes. **The counts are shared by every server instance through Redis**, so they hold on Vercel’s many instances; keys are hashed, so no IP address is stored. If Redis is unreachable, each instance falls back to its own count.
-- Output is rendered as text by React, which escapes it.
+- **Sharing is opt-in.** A checkbox under the request box, unticked by default, adds the request to the shared history. Without it, nothing is kept on the server.
+- **Personal details are masked** before any text reaches the AI provider, the shared history, an answer link or browser storage. This covers emails, phone numbers, UPI IDs, GSTIN, PAN, Aadhaar, card and bank account numbers, IFSC codes, pasted passwords and API keys, and names or addresses the client labels. Budgets, dates, page counts and business names are left alone.
+- **Answer links are private.** The link’s key sits after the `#`, so it never reaches server logs. The server keeps only a hash of it, plus the questions and the client’s answers (masked), for 30 days. Your review never leaves your browser. The client can’t delete the link or read anything else. Two open tabs can’t silently overwrite each other’s answers.
+- **Only the owner can change or delete** saved requests. The server checks a signed cookie on every change, and five wrong passwords from one address lock sign-in for 15 minutes. Viewers of a saved request see the review, never the client’s raw replies or the answer link.
+- **Messages are private**: each conversation is tied to a random key kept in the client’s browser, stored only as a hash.
+- **Rate limits are shared** by every server instance through Redis. The limits are 30 analyses, 15 messages, 10 answer links and 30 answer saves per 10 minutes per address. Keys are hashed, so no IP address is stored.
+- **Groq** is used because its free tier needs no card and, per Groq, it doesn’t train on API inputs or keep inference data by default. The API key stays on the server.
+- **Prompt-injection resistant.** Text is wrapped as data, output must match a strict schema, and quote verification means injected text can’t create unquoted “facts”.
+- **Built-in examples reuse a stored AI result for 24 hours**, so the people trying them don’t use up the free Groq allowance. Nothing a visitor types is cached.
 
 ## Testing
 
-- **72 unit tests** for the analysis engine, vague terms, personal-detail masking (what is hidden and what must be left alone), rate limiting, history titles, evaluation scoring and progress maths (`npm test`).
-- **Labelled evaluation** of 12 requests (144 hand labels) in both modes: in live AI mode, 0 quotes not in the request, 87.3% of missing decisions caught and 100% of vague phrases caught, against Round 1 targets of 0, 85% and 90%. Method, weak spots and caveats are in [`eval/README.md`](eval/README.md) (`npm run eval`).
-- **16 messaging checks**: a client writes, the owner replies, and the client sees the reply live. Strangers can’t list, read or reply, and spam bots are filtered ([`docs/testing/messages.py`](docs/testing/messages.py)).
-- **13 live-progress checks**: a viewer’s page updates on its own when the owner ticks checkpoints or sets a date ([`docs/testing/live_progress.py`](docs/testing/live_progress.py)).
-- **31 permission checks** for the shared history (opt-in sharing, viewer vs owner, direct API attempts, cookie flags, login throttling) in [`docs/testing/history_permissions.py`](docs/testing/history_permissions.py).
-- **21 multi-server checks**: two servers sharing one Redis count sign-in failures, analyses and messages together; the shared history works across them with personal details hidden; and a server whose Redis is down keeps working and still limits sign-ins ([`docs/testing/shared_limits.py`](docs/testing/shared_limits.py), using a local stand-in for Upstash, [`docs/testing/mock_upstash.py`](docs/testing/mock_upstash.py)). The history, live-progress and messaging suites also pass against that stand-in.
-- **5 simulated persona walkthroughs** (phone, desktop, Hinglish, keyboard-only, privacy) run in a real browser: 32/40 checks passed in round 1, and **40/40 after fixes**. See [docs/testing](docs/testing/README.md). The personas are invented and scripted, not real users.
-- axe-core accessibility scan: no serious or critical issues.
-- **Live check (11 Dec 2026):** three sample requests (English, Hinglish, and an app with a fixed date) were analysed on the deployed site in AI mode with `openai/gpt-oss-120b`, in 2.2–2.4 seconds each, with no quotes dropped. Only three requests, so this is a first reading, not a benchmark.
+Every suite passes on the submitted code. Details and how to run each one are in [docs/testing](docs/testing/README.md).
+
+| Suite | Checks |
+|---|---|
+| Unit tests: rules (English, Hinglish, Hindi), amounts, dates, vague terms, masking, quote checks, coverage per project type, type switching, question languages, answer reading, accepting and rejecting replies, rate limits, scoring | **172** (`npm test`) |
+| Client-reply loop in a real browser: link, answer page on a phone, double clicks, drafts, bad and deleted links, proposals, accept/reject, reload, pasted replies, Hinglish, accessibility scan | **37** |
+| Answer links across two server instances on shared storage: hashed keys, 30-day expiry, version conflicts, masking, limits, deletion, owner autosave, privacy for viewers | **32** |
+| Persona walkthroughs (simulated, see below) | **42** |
+| Shared-history permissions | **31** |
+| Multi-server rate limits and history, Redis down | **21** |
+| Private messages, including continuing on another device | **19** |
+| Live progress | **13** |
+| Example cache | **8** |
+
+**Labelled evaluation.** A new **held-out set** of 12 requests (websites, stores, apps and design jobs, 4 each in English, Hinglish and Hindi, 153 labels) was written and labelled before the app ever saw it. On the first run, in rules-only mode:
+
+- 0 quotes were not in the request, and 0 facts were invented.
+- 98.5% of missing decisions were caught, and 100% of confirmed points were right.
+- Overall label accuracy was 88.2%, and 84.2% of vague phrases were caught.
+- Project type and language were both detected correctly for 12 of 12 requests.
+
+Its misses became general rules with tests. The method, every miss, the after-fix numbers and the caveats are in [eval/README.md](eval/README.md). On the original 12-request set, live AI mode measured 91% label accuracy, 87.3% missing recall and 100% vague recall (Round 2).
+
+**Honest limits.** The personas are invented and scripted, not real users. Testing with real freelancers hasn’t happened yet (see the roadmap). The AI path is tested against a mock Groq server and was checked live on a few requests. The free tier’s rate limits make a large live AI run impractical.
 
 ## Run it locally
 
+You need Node.js 20.9 or later.
+
 ```bash
+git clone https://github.com/anand-deepankar/briefready-tryhackingme.git
+cd briefready-tryhackingme
 npm install
-cp .env.example .env.local     # then paste your Groq key (free at console.groq.com)
+cp .env.example .env.local     # optional: paste a free Groq key from console.groq.com
 npm run dev                    # http://localhost:3000
-npm test                       # engine unit tests
+npm test                       # unit tests
+npm run eval                   # labelled evaluation (rules-only, offline); EVAL_SET=v2 for the held-out set
 ```
 
-Without `GROQ_API_KEY` the app still works in rules-only mode.
+With no keys at all, the app runs in rules-only mode and keeps the history, messages and answer links in memory. Every feature, including the reply loop, works this way. `OWNER_PASSWORD` in `.env.local` turns on owner sign-in.
 
 ## Deploy (Vercel)
 
 1. Import this repository in Vercel.
-2. **Settings → Environment Variables:** add `GROQ_API_KEY` (free at console.groq.com) and `OWNER_PASSWORD` (any strong password; it signs the owner cookie, so changing it signs the owner out everywhere). Optionally add `OWNER_WHATSAPP` (with country code) and `OWNER_EMAIL` to show direct-contact buttons in the message panel.
-3. **Shared storage** (needed for a lasting history, messages, and rate limits shared across server instances): open **vercel.com/marketplace/upstash** → **Install** → **Create New Upstash Account** → **Upstash for Redis** (not Search, Vector or QStash) → keep the suggested region, eviction off, **Free** plan → **Create**. When connecting it to this project, **leave Connection Name empty** so the variables are named `KV_REST_API_URL` and `KV_REST_API_TOKEN`, which the app reads. `UPSTASH_REDIS_REST_URL`/`_TOKEN` also work.
-4. **Redeploy** (Deployments → ⋯ → Redeploy). New variables only reach new deployments. After that, every push to `main` redeploys automatically.
-5. **Check it:** in a private window, open `/api/requests`. It should show `"storage":"shared"` and `"ownerConfigured":true`.
-
-Without step 3 the site still works, but the history and messages live in server memory and can disappear, and each server instance keeps its own rate-limit counts.
+2. **Settings → Environment Variables:**
+   - Add `GROQ_API_KEY` (free at console.groq.com).
+   - Add `OWNER_PASSWORD` (any strong password). It signs the owner cookie, so changing it signs the owner out everywhere.
+   - Optionally add `OWNER_WHATSAPP` (with country code) and `OWNER_EMAIL` to show direct-contact buttons.
+3. **Shared storage** keeps the history, messages and answer links, and lets rate limits work across server instances:
+   - Go to **vercel.com/marketplace/upstash**, then **Install**, then **Create New Upstash Account**.
+   - Choose **Upstash for Redis**, keep the suggested region, and pick the **Free** plan.
+   - When connecting it to the project, leave **Connection Name** empty, so the variables are named `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
+4. **Redeploy**. After that, every push to `main` redeploys automatically.
+5. **Check it:** open `/api/requests` in a private window. It should show `"storage":"shared"` and `"ownerConfigured":true`.
 
 ## Project structure
 
 ```
-src/app/page.tsx              page shell (header, footer)
-src/app/api/analyse/route.ts  POST: analyse a request (saves to history only if asked) · GET: is AI configured?
-src/app/api/requests/         history list, open, owner edit and delete
-src/app/api/owner/            owner sign-in and sign-out
-src/app/api/messages/         private client conversations and the owner inbox
-src/components/               BriefReadyApp (state), OriginalText (highlights), ReviewTab, OutputTabs,
-                              ProgressPanel, ProjectSketch, HistoryModal, MessageWidget
-src/lib/decisions.ts          the 12 decisions, tiers and question wording
-src/lib/vague.ts              vague-term list (English + Hinglish)
-src/lib/privacy.ts            personal-detail masking
-src/lib/rules.ts              keyword, budget and date rules
-src/lib/llm.ts                Groq call, prompt and JSON schema
-src/lib/verify.ts             quote verification, merging, coverage
-src/lib/compose.ts            brief, checklist, questions and copy formats
-src/lib/sketch.ts             rough project sketch model (confirmed details only)
-src/lib/history.ts            history entries and their titles
-src/lib/ratelimit.ts          fixed-window rate limiter (Redis or memory)
-src/lib/server/               shared history store, messages, owner sign-in, validation, limits
-src/lib/*.test.ts             unit tests
-docs/testing/                 browser and multi-server test scripts, mocks, results
+src/app/page.tsx                  page shell (header, footer)
+src/app/answer/page.tsx           the client's answer page (not indexed)
+src/app/api/analyse/route.ts      analyse a request, or check a client's reply (kind: "reply")
+src/app/api/replies/              make an answer link; read, answer and delete it
+src/app/api/requests/             history list, open, owner edit and delete
+src/app/api/owner/                owner sign-in and sign-out
+src/app/api/messages/             private client conversations and the owner inbox
+src/components/                   BriefReadyApp (state), OriginalText, ReviewTab, OutputTabs, RepliesTab, AnswerForm,
+                                  ProjectTypePicker, NextSteps, ProgressPanel, ProjectSketch, HistoryModal, MessageWidget
+src/lib/decisions.ts              every decision, its tier and question in 3 languages; the map for each project type
+src/lib/language.ts               English / Hinglish / Hindi detection
+src/lib/hindi.ts                  Hindi and Hinglish numbers, amounts, durations and dates
+src/lib/rules.ts                  keyword, amount and date rules
+src/lib/vague.ts                  vague-term list (English, Hinglish, Hindi)
+src/lib/privacy.ts                personal-detail masking
+src/lib/llm.ts                    Groq call, prompt and JSON schema
+src/lib/verify.ts                 quote verification, misfiled quotes, coverage per type
+src/lib/compose.ts                brief, checklist, questions and copy formats
+src/lib/reply.ts                  reading answers, proposals, accepting them into the review
+src/lib/session.ts                one review and everything done to it
+src/lib/sketch.ts                 the rough project sketch
+src/lib/server/                   storage for history, messages and answer links; owner sign-in; validation; limits
+eval/                             labelled evaluation sets, runner and results
+docs/testing/                     browser and API test suites, mocks and results
 ```
 
-## Changes from the Round 1 plan
+## Roadmap
 
-| Plan said | What we did | Why |
-|---|---|---|
-| Anthropic Claude as the AI model | Groq `openai/gpt-oss-120b` | Free tier with no card, no training on API inputs, strict JSON schema support |
-| shadcn/ui components | Hand-built Tailwind components | Fewer dependencies and faster to build; accessibility kept (labels, keyboard, contrast) |
-| Three improvements built in Round 2 | Quote verification, decision coverage and ranked questions are part of the core | They are how the core avoids assumptions, so they couldn’t wait |
-| Contact masking as a “could” | Built and on by default | Cheap to build, big privacy gain |
-| No database | Optional shared request history (owner-controlled) | So a team can keep and revisit client requests; sharing is clearly labelled and can be turned off per request |
-| — | Rough project sketch from confirmed details | Helps the freelancer and the client picture the project without inventing details |
-
-## Planned for Round 3
-
-1. **Client-reply loop.** Paste the client’s answers; BriefReady resolves Unclear and Missing points from them (with quotes from the reply) and updates the brief.
-2. **Project-type checklists.** Separate decision maps and questions for websites, mobile apps and branding/design work.
-3. **Hindi and Hinglish support.** Understand mixed-language requests better and write questions in the client’s language.
+1. **Real freelancer testing.** We’ll run [the test kit](docs/testing/real-user-kit.md) with 5 freelancers who get requests on WhatsApp, measure time to a sendable set of questions, and fix what they trip on. This is the most important gap.
+2. **Measure the AI path on the held-out set** with a paid key, so the numbers aren’t limited by the free tier, and record which model answered each request.
+3. **Send from where the work happens**: share the answer link straight to WhatsApp Business, and get notified when a client answers.
+4. **Accounts for teams**: projects that follow a freelancer across devices, instead of living in one browser.
+5. **A quote from the brief**: turn confirmed scope into a line-item estimate the client can approve.
+6. **More languages and project types**: Tamil, Marathi and Bengali templates; video editing and marketing retainers.
 
 ## Team
 

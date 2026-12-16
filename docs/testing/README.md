@@ -4,12 +4,14 @@ Every suite below passes on the submitted code. Each browser suite needs a fresh
 
 | Suite | Checks | Run it |
 |---|---|---|
-| Unit tests: rules, vague terms, dates, budgets, masking, quote verification, coverage, composing, rate limits, titles, evaluation scoring, progress | 72 | `npm test` |
-| Labelled evaluation: 12 requests, 144 labels, rules-only or a deployed site ([eval/README.md](../../eval/README.md)) | 144 labels | `npm run eval` |
-| Persona walkthroughs (below) | 40 | `python3 docs/testing/personas.py http://localhost:3100 <path to axe.min.js> <output folder>` |
+| Unit tests: rules in English, Hinglish and Hindi, amounts, dates, vague terms, masking, quote verification, coverage per project type, type switching, question languages, reading answers, accepting and rejecting replies, rate limits, titles, evaluation scoring, progress | 172 | `npm test` |
+| Labelled evaluation: the original 12 requests (144 labels) and the Round 3 held-out set (12 requests, 153 labels, project type and language) ([eval/README.md](../../eval/README.md)) | 297 labels | `npm run eval`, `EVAL_SET=v2 npm run eval` |
+| Client-reply loop, end to end in the browser: make a link, answer on a phone, double clicks, drafts that survive a reload, broken and deleted links, proposals, accept and reject, reload, pasted numbered replies, Hinglish answer page, axe scans | 37 | `python3 docs/testing/reply_loop.py http://localhost:3100 <path to axe.min.js> <output folder>` |
+| Answer links on shared storage across two server instances: hashed keys, 30-day expiry, version conflicts, masking, limits, deletion everywhere, pasted replies never saved, owner autosave, privacy for history viewers | 32 | See the header of [`reply_links_shared.py`](reply_links_shared.py) |
+| Persona walkthroughs (below) | 42 | `python3 docs/testing/personas.py http://localhost:3100 <path to axe.min.js> <output folder>` |
 | History permissions: opt-in sharing, viewer vs owner, direct API calls, cookie flags, sign-in lock | 31 | `python3 docs/testing/history_permissions.py` |
 | Live progress: a viewer's page updates on its own | 13 | `python3 docs/testing/live_progress.py` |
-| Private messages: client and owner, strangers locked out, spam trap | 16 | `python3 docs/testing/messages.py` (start the server with `OWNER_WHATSAPP` and `OWNER_EMAIL` set) |
+| Private messages: client and owner, strangers locked out, spam trap, continuing on another device | 19 | `python3 docs/testing/messages.py` (start the server with `OWNER_WHATSAPP` and `OWNER_EMAIL` set) |
 | Multi-server: shared rate limits, shared history across instances, Redis down | 21 | See the header of [`shared_limits.py`](shared_limits.py) |
 | Example cache: examples reuse a stored AI result, visitors' own text is never cached, fallbacks aren't kept | 8 | See the header of [`example_cache.py`](example_cache.py) |
 
@@ -19,9 +21,9 @@ The browser suites drive Google Chrome through Playwright (Python). The AI path 
 
 ## Persona walkthroughs
 
-> **What this is, honestly:** five **simulated** personas, each a scripted walkthrough run in a real browser (Chrome, driven by Playwright). The people and their requests are **invented**. They model realistic situations so every journey can be checked end to end, on phone and desktop. **They are not real users.** Usability testing with real freelancers is still planned for Round 3, and its results will be reported separately.
+> **What this is, honestly:** five **simulated** personas, each a scripted walkthrough run in a real browser (Chrome, driven by Playwright). The people and their requests are **invented**. They model realistic situations so every journey can be checked end to end, on phone and desktop. **They are not real users.** Testing with real freelancers hasn't happened yet. The session plan is in [real-user-kit.md](real-user-kit.md), and its results will be reported separately.
 
-The script is [`personas.py`](personas.py). Raw results are in [`results-round1.json`](results-round1.json) and [`results-round2.json`](results-round2.json). These runs used the app's rules-only mode (no AI key in the test environment), which is the hardest case for the app. The AI path was tested separately against a mock Groq server.
+The script is [`personas.py`](personas.py). Raw results are in [`results-round1.json`](results-round1.json), [`results-round2.json`](results-round2.json) and [`results-round3.json`](results-round3.json). These runs used the app's rules-only mode (no AI key in the test environment), which is the hardest case for the app. The AI path was tested separately against a mock Groq server.
 
 ## The personas
 
@@ -35,14 +37,16 @@ The script is [`personas.py`](personas.py). Raw results are in [`results-round1.
 
 ## Results
 
-| Persona | Round 1 | Round 2 (after fixes) |
-|---|---|---|
-| Priya | 5 / 7 | **7 / 7** |
-| Arjun | 9 / 11 | **11 / 11** |
-| Meera | 5 / 7 | **7 / 7** |
-| Rahul | 7 / 7 | **7 / 7** |
-| Sana | 6 / 8 | **8 / 8** |
-| **Total** | **32 / 40** | **40 / 40** |
+| Persona | Round 1 | Round 2 (after fixes) | Round 3 |
+|---|---|---|---|
+| Priya | 5 / 7 | **7 / 7** | **7 / 7** |
+| Arjun | 9 / 11 | **11 / 11** | **13 / 13** |
+| Meera | 5 / 7 | **7 / 7** | **7 / 7** |
+| Rahul | 7 / 7 | **7 / 7** | **7 / 7** |
+| Sana | 6 / 8 | **8 / 8** | **8 / 8** |
+| **Total** | **32 / 40** | **40 / 40** | **42 / 42** |
+
+**Round 3.** Arjun's Shopify request is now checked as an online store, so his journey corrects the Payments point instead of the Platforms point (a store doesn't ask about platforms). Two checks were added: product reviews and subscriptions are recognised as features, and the store's payments and delivery questions are asked. Raw results are in [`results-round3.json`](results-round3.json).
 
 ## What round 1 found, and what we changed
 
@@ -84,4 +88,4 @@ Each fix (1–6) has a unit test in `src/lib/engine.test.ts`, so it stays fixed.
 
 - Scripted personas show the journeys **work**. They can’t show whether real people find the tool **useful** or **trustworthy**; only real users can.
 - Timings in the JSON are script timings (about 2 seconds per journey), not human task times.
-- These runs used rules-only mode. AI-mode accuracy on real requests still needs to be measured against human labels (planned in the Round 1 plan, §5.6).
+- These runs used rules-only mode. AI-mode accuracy has been measured on the original labelled set ([eval/README.md](../../eval/README.md)), but only on invented requests.
