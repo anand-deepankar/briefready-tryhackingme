@@ -35,14 +35,16 @@ export default function Home() {
             <h2 className="mb-1.5 font-display text-xl font-semibold text-gold-200">How it works</h2>
             <p>
               Built-in rules and an AI model read the request. Code then checks that every quoted phrase really appears in it,
-              and looks for 12 key project decisions. Anything not stated is marked Missing, never guessed.
+              and looks for the decisions that kind of project needs (a store needs payments and delivery, an app needs
+              logins and app-store publishing). Anything not stated is marked Missing, never guessed. English, Hinglish and Hindi.
             </p>
           </div>
           <div className="reveal">
             <h2 className="mb-1.5 font-display text-xl font-semibold text-gold-200">Privacy</h2>
             <p>
               No accounts. Contact details, ID and bank numbers, passwords, and names or addresses you label are hidden
-              before analysis. Text is read by Groq. BriefReady keeps a request only if you add it to the shared history.
+              before analysis. Text is read by Groq. BriefReady keeps a request only if you add it to the shared history. Answer
+              links keep only the questions and the client’s answers, for 30 days.
             </p>
           </div>
           <div className="reveal">

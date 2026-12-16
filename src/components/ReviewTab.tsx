@@ -49,17 +49,17 @@ function ItemCard({
   }, [selected, editing]);
 
   const categoryLabel = decisionFor(item.category, type).label;
-  const showCategory = item.statement !== categoryLabel;
   return (
     <li
       ref={ref}
-      className={`glass-soft reveal rounded-xl p-3.5 transition-[box-shadow] duration-150 ${
+      className={`glass-soft rounded-xl p-3.5 transition-[box-shadow] duration-150 ${
         selected ? "shadow-[0_0_0_2px_rgb(232_201_122/0.75),0_12px_30px_-12px_rgb(0_0_0/0.7)]" : ""
       }`}
     >
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <LabelBadge label={item.label} />
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 pt-1">
+          {readOnly && <LabelBadge label={item.label} />}
+          <span className="text-xs font-medium text-gold-300/85">{categoryLabel}</span>
           {item.edited && <span className="rounded-full bg-gold-500/15 px-2 py-0.5 text-xs font-medium text-gold-200">Edited by you</span>}
           {item.source === "user" && !item.edited && (
             <span className="rounded-full bg-gold-500/15 px-2 py-0.5 text-xs font-medium text-gold-200">Added by you</span>
@@ -91,7 +91,7 @@ function ItemCard({
         </div>
         )}
       </div>
-      <div className="mt-2.5">
+      <div className="mt-1.5">
         {editing ? (
           <form
             onSubmit={(e) => {
@@ -116,7 +116,6 @@ function ItemCard({
         ) : (
           <p className="text-[15px] font-semibold text-ivory-50">{item.statement}</p>
         )}
-        {showCategory && <p className="mt-0.5 text-xs text-ivory-100/55">{categoryLabel}</p>}
         {item.quote && item.source === "reply" && (
           <p className="mt-2 text-ivory-100/90">
             <span className="font-display text-lg italic leading-snug">“{item.quote}”</span>
@@ -133,7 +132,8 @@ function ItemCard({
             <span className="ml-2 whitespace-nowrap text-xs font-semibold text-gold-300">Show in request</span>
           </button>
         )}
-        <p className="mt-1 text-xs text-ivory-100/55">{item.reason}</p>
+        {/* For a confirmed point the quote is the evidence; the reason matters when something is vague. */}
+        {item.label !== "confirmed" && <p className="mt-1 text-xs text-ivory-100/55">{item.reason}</p>}
         {item.label !== "confirmed" && item.question && (
           <p className="mt-2 rounded-lg border border-gold-300/15 bg-mahogany-950/40 px-2.5 py-1.5 text-[13px] text-ivory-100/85">
             <span className="font-semibold text-gold-300">Ask: </span>
@@ -163,7 +163,7 @@ function MissingTile({
 }) {
   const editing = edit?.id === item.id;
   return (
-    <li className="glass reveal relative flex flex-col overflow-hidden rounded-xl p-3">
+    <li className="glass relative flex flex-col overflow-hidden rounded-xl p-3">
       <span
         aria-hidden="true"
         className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#c94b5d]/80 via-[#e08a96]/60 to-transparent"
@@ -343,7 +343,7 @@ export function ReviewTab({
         const list = items.filter((i) => i.label === g.label);
         return (
           <section key={g.label} aria-labelledby={`grp-${g.label}`}>
-            <div className="reveal mb-2.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
               <h3 id={`grp-${g.label}`} className="flex items-center gap-2">
                 <LabelBadge label={g.label} />
                 <span className="font-display text-xl font-semibold text-ivory-50">{list.length}</span>

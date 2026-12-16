@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { CopyButton } from "./ui";
 
 export const OWNER_EVENT = "briefready:owner";
 const THREAD_KEY = "briefready:thread";
@@ -199,6 +200,13 @@ export function MessageWidget() {
     let cancelled = false;
     Promise.resolve().then(() => {
       if (cancelled) return;
+      // "Continue on another device" link: #chat=<thread>.<token> (after the #, so it never reaches the server's logs).
+      const m = window.location.hash.match(/^#chat=([a-z0-9]{16})\.([A-Za-z0-9_-]{16,100})$/);
+      if (m) {
+        writeLocal(THREAD_KEY, { threadId: m[1], token: m[2] });
+        history.replaceState(null, "", window.location.pathname + window.location.search);
+        setOpen(true);
+      }
       setMine(readLocal<{ threadId: string; token: string }>(THREAD_KEY));
       void refreshOwner();
     });
@@ -325,12 +333,13 @@ export function MessageWidget() {
         onClick={toggle}
         aria-expanded={open}
         aria-controls="message-panel"
-        className="btn-gold fixed bottom-4 right-4 z-30 gap-2 rounded-full px-4 py-2.5 text-sm shadow-[0_12px_30px_-8px_rgb(0_0_0/0.8)]"
+        className="btn-gold fixed bottom-4 right-4 z-30 gap-2 rounded-full px-3.5 py-3 text-sm shadow-[0_12px_30px_-8px_rgb(0_0_0/0.8)] sm:px-4 sm:py-2.5"
       >
         <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" strokeLinejoin="round" />
         </svg>
-        {owner ? "Messages" : "Message us"}
+        {/* On phones the button is an icon, so it covers less of the page. */}
+        <span className="sr-only sm:not-sr-only">{owner ? "Messages" : "Message us"}</span>
         {badge > 0 && (
           <span className="ml-0.5 rounded-full bg-[#a3283a] px-1.5 py-0.5 text-[11px] font-bold leading-none text-white">
             {badge}
@@ -452,10 +461,19 @@ export function MessageWidget() {
               <Bubbles messages={thread.messages} mine="client" />
               {thread.messages.every((m) => m.from === "client") && (
                 <p className="mb-2 text-xs text-ivory-100/60">
-                  Sent. The owner will reply here, or contact you directly. Keep this browser to see replies.
+                  Sent. The owner will reply here, or contact you directly.
                 </p>
               )}
               <Composer onSend={sendMine} placeholder="Write a message" />
+              {mine && (
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-ivory-100/60">
+                  <CopyButton
+                    label="Copy link to continue on another device"
+                    getText={() => `${window.location.origin}/#chat=${mine.threadId}.${mine.token}`}
+                  />
+                  <span>Keep it private: anyone with it can read this conversation.</span>
+                </div>
+              )}
               <button
                 type="button"
                 onClick={() => {

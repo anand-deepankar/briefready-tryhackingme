@@ -25,6 +25,7 @@ import type { AnalysisResult, Lang, ReviewItem } from "@/lib/types";
 import { newId } from "@/lib/verify";
 import { Dossier } from "./Dossier";
 import { HistoryModal, OPEN_HISTORY_EVENT } from "./HistoryModal";
+import { NextSteps } from "./NextSteps";
 import { ProgressPanel } from "./ProgressPanel";
 import { ProjectSketch } from "./ProjectSketch";
 import { ProjectTypePicker } from "./ProjectTypePicker";
@@ -42,6 +43,7 @@ export function BriefReadyApp() {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [trimmed, setTrimmed] = useState(false);
   const [tab, setTab] = useState<Tab>("review");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // Language chosen by a viewer who can't edit (kept on this screen only).
@@ -311,7 +313,10 @@ export function BriefReadyApp() {
               <textarea
                 id="request"
                 value={draft}
-                onChange={(e) => setDraft(e.target.value.slice(0, MAX_REQUEST_CHARS))}
+                onChange={(e) => {
+                  setTrimmed(e.target.value.length > MAX_REQUEST_CHARS);
+                  setDraft(e.target.value.slice(0, MAX_REQUEST_CHARS));
+                }}
                 rows={7}
                 placeholder="Paste the message, email or chat here. For example: Hi! We need a modern website for our bakery, quickly please…"
                 className="field-dark w-full p-3.5 text-[15px] leading-relaxed"
@@ -348,6 +353,12 @@ export function BriefReadyApp() {
                   {loading ? "Reading the request…" : replaceId ? "Update this request" : "Review this request"}
                 </button>
               </div>
+              {trimmed && (
+                <p role="status" className="mt-3 rounded-lg border border-[#d58a2c]/45 bg-[#b86b12]/20 px-3 py-2 text-sm text-[#fde3b8]">
+                  That was longer than {MAX_REQUEST_CHARS.toLocaleString("en-IN")} characters, so only the first part was kept. Paste the
+                  most important part of the request if something is cut off.
+                </p>
+              )}
               {error && (
                 <p role="alert" className="mt-3 rounded-lg border border-[#c94b5d]/50 bg-[#a3283a]/25 px-3 py-2 text-sm text-[#ffd5db]">
                   {error}
@@ -385,7 +396,10 @@ export function BriefReadyApp() {
           {[
             { label: "confirmed" as const, text: "Stated clearly, with the client’s exact words shown. Only these reach the brief." },
             { label: "unclear" as const, text: "Mentioned but vague, like “modern” or “ASAP”. Each becomes a question." },
-            { label: "missing" as const, text: "One of 12 key decisions not mentioned at all, like budget or deadline." },
+            {
+              label: "missing" as const,
+              text: "A key decision for this kind of project that isn’t mentioned at all, like budget, deadline or payments for a store.",
+            },
           ].map((c) => (
             <div key={c.label} className="glass reveal rounded-2xl p-4">
               <LabelBadge label={c.label} />
@@ -426,70 +440,8 @@ export function BriefReadyApp() {
           }. Changes you make here stay in this browser; only the owner can change the saved copy.`
         : "Not saved to the shared history. Your results stay in this browser.";
 
-  return (
-    <div className="mx-auto max-w-7xl px-4 pb-14 pt-5">
-      {history}
-      <div className="glass reveal mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="rounded-full border border-gold-300/40 bg-gold-500/15 px-3 py-1 font-semibold text-gold-200">
-            Draft: review before sending
-          </span>
-          <span className="rounded-full bg-white/8 px-3 py-1 text-ivory-100/85">
-            {result.mode === "ai" ? "AI review with checked quotes" : "Rules-only review"}
-          </span>
-          <span className="flex flex-wrap gap-1.5">
-            <LabelBadge label="confirmed" className="!font-semibold" />
-            <span className="sr-only">:</span>
-            <span className="text-ivory-100/85">{counts.confirmed}</span>
-            <LabelBadge label="unclear" className="ml-1.5 !font-semibold" />
-            <span className="text-ivory-100/85">{counts.unclear}</span>
-            <LabelBadge label="missing" className="ml-1.5 !font-semibold" />
-            <span className="text-ivory-100/85">{counts.missing}</span>
-          </span>
-        </div>
-        <div className="flex gap-2">
-          {!readOnly && (!fromHistory || isOwner) && (
-            <button
-              type="button"
-              onClick={() => {
-                setDraft(result.request);
-                setReplaceId(isOwner && entryId ? entryId : null);
-                setSession(null);
-              }}
-              className="btn-glass text-sm"
-            >
-              Edit request
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              setSession(null);
-              setDraft("");
-              setEntryId(null);
-              setReadOnly(false);
-              setFromHistory(false);
-              setReplaceId(null);
-              clearLocal();
-            }}
-            className="btn-gold text-sm"
-          >
-            New request
-          </button>
-        </div>
-      </div>
-
-      <p
-        role="status"
-        className={`reveal mb-5 rounded-xl border px-4 py-2.5 text-sm ${
-          readOnly ? "border-gold-300/40 bg-gold-500/15 text-gold-200" : "border-gold-300/15 bg-white/5 text-ivory-100/75"
-        }`}
-      >
-        {historyNote}
-      </p>
-
-      {progress && (
-        <ProgressPanel
+  const progressPanel = progress ? (
+    <ProgressPanel
           info={progress}
           rows={checklist}
           noun={deliverableNoun(session)}
@@ -501,15 +453,10 @@ export function BriefReadyApp() {
           }
           onSetDue={(dueAt) => update((s) => ({ ...s, progress: { dueAt } }))}
         />
-      )}
+  ) : null;
 
-      {result.notice && (
-        <p role="status" className="mb-5 rounded-xl border border-[#d58a2c]/45 bg-[#b86b12]/20 px-4 py-2.5 text-sm text-[#fde3b8]">
-          {result.notice}
-        </p>
-      )}
-
-      <ProjectTypePicker
+  const typePicker = (
+    <ProjectTypePicker
         value={typeOf(session)}
         detected={result.projectType ?? "website"}
         chosenByUser={Boolean(session.projectType)}
@@ -519,6 +466,91 @@ export function BriefReadyApp() {
           announce(`Project type set to ${t === "store" ? "online store" : t === "app" ? "mobile app" : t === "design" ? "branding or design" : "website"}. Missing points updated.`);
         }}
       />
+  );
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 pb-14 pt-5">
+      {history}
+      <div className="glass mb-4 rounded-2xl px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="rounded-full border border-gold-300/40 bg-gold-500/15 px-3 py-1 font-semibold text-gold-200">
+              Draft: review before sending
+            </span>
+            <span className="rounded-full bg-white/8 px-3 py-1 text-ivory-100/85">
+              {result.mode === "ai" ? "AI review with checked quotes" : "Rules-only review"}
+            </span>
+            <span className="flex flex-wrap items-center gap-1.5">
+              <LabelBadge label="confirmed" className="!font-semibold" />
+              <span className="sr-only">:</span>
+              <span className="text-ivory-100/85">{counts.confirmed}</span>
+              <LabelBadge label="unclear" className="ml-1.5 !font-semibold" />
+              <span className="text-ivory-100/85">{counts.unclear}</span>
+              <LabelBadge label="missing" className="ml-1.5 !font-semibold" />
+              <span className="text-ivory-100/85">{counts.missing}</span>
+            </span>
+          </div>
+          <div className="flex gap-2">
+            {!readOnly && (!fromHistory || isOwner) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDraft(result.request);
+                  setReplaceId(isOwner && entryId ? entryId : null);
+                  setSession(null);
+                }}
+                className="btn-glass text-sm"
+              >
+                Edit request
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setSession(null);
+                setDraft("");
+                setEntryId(null);
+                setReadOnly(false);
+                setFromHistory(false);
+                setReplaceId(null);
+                clearLocal();
+              }}
+              className="btn-gold text-sm"
+            >
+              New request
+            </button>
+          </div>
+        </div>
+        {!readOnly && (
+          <p role="status" className="mt-2 text-xs leading-relaxed text-ivory-100/60">
+            {historyNote}
+          </p>
+        )}
+      </div>
+
+      {readOnly && (
+        <p role="status" className="mb-4 rounded-xl border border-gold-300/40 bg-gold-500/15 px-4 py-2.5 text-sm text-gold-200">
+          {historyNote}
+        </p>
+      )}
+
+      {result.notice && (
+        <p role="status" className="mb-4 rounded-xl border border-[#d58a2c]/45 bg-[#b86b12]/20 px-4 py-2.5 text-sm text-[#fde3b8]">
+          {result.notice}
+        </p>
+      )}
+
+      {!readOnly && (
+        <NextSteps
+          onGo={(t) => {
+            setTab(t);
+            setTimeout(() => document.getElementById(`tab-${t}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
+          }}
+        />
+      )}
+
+      {/* Someone following a shared project cares most about progress, so it comes first for them. */}
+      {readOnly && <div className="mb-4">{progressPanel}</div>}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <section aria-labelledby="orig-h" className="lg:sticky lg:top-5 lg:self-start">
@@ -541,6 +573,7 @@ export function BriefReadyApp() {
         </section>
 
         <section aria-label="Results" className="glass min-w-0 rounded-2xl p-3 sm:p-5">
+          {typePicker}
           <div
             role="tablist"
             aria-label="Results"
@@ -670,6 +703,8 @@ export function BriefReadyApp() {
           </div>
         </section>
       </div>
+
+      {!readOnly && <div className="mt-6">{progressPanel}</div>}
 
       <ProjectSketch items={items} request={result.request} projectType={typeOf(session)} />
 

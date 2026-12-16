@@ -26,22 +26,20 @@ export function ProjectTypePicker({
 }) {
   const required = PROJECT_MAPS[value].required.length;
   return (
-    <section aria-labelledby="ptype-h" className="glass-soft reveal mb-5 flex flex-wrap items-center gap-x-4 gap-y-2.5 rounded-2xl px-4 py-3">
+    <section aria-labelledby="ptype-h" className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-gold-300/10 pb-3">
       <div className="min-w-0">
         <h2 id="ptype-h" className="text-sm font-semibold text-ivory-50">
           Project type
         </h2>
-        <p className="text-xs text-ivory-100/60">
-          {chosenByUser
-            ? `Chosen by you (the request reads as ${PROJECT_MAPS[detected].label.toLowerCase()}).`
-            : "Detected from the request."}{" "}
-          Checks {required} decisions for this kind of project.
+        <p className="text-xs text-ivory-100/55">
+          {chosenByUser ? `Chosen by you. The request reads as ${PROJECT_MAPS[detected].label.toLowerCase()}.` : "Detected from the request."}{" "}
+          Checks {required} decisions.
         </p>
       </div>
       {readOnly ? (
-        <p className="seg-item seg-on ml-auto">{PROJECT_MAPS[value].label}</p>
+        <p className="seg-item seg-on">{PROJECT_MAPS[value].label}</p>
       ) : (
-        <div role="radiogroup" aria-label="Project type" className="seg ml-auto">
+        <div role="radiogroup" aria-label="Project type" className="seg">
           {PROJECT_TYPES.map((t) => (
             <button
               key={t}
