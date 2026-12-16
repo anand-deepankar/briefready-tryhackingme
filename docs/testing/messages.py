@@ -76,6 +76,14 @@ with sync_playwright() as p:
             ok = True; break
         c.wait_for_timeout(1000)
     check(f"Client sees the owner's reply without reloading (in {round(time.time()-t0)}s)", ok)
+    # Continue on another device
+    check("Client can copy a link to continue on another device", c.locator("#message-panel button:has-text('continue on another device')").count() == 1)
+    D = b.new_context(viewport={"width": 1280, "height": 800}); d = D.new_page(); d.on("pageerror", lambda e: errs.append(str(e)))
+    d.goto(f"{BASE}/#chat={token['threadId']}.{token['token']}")
+    d.wait_for_selector("#message-panel", timeout=8000); d.wait_for_timeout(1500)
+    check("The link opens the same conversation on another device", d.locator("#message-panel >> text=Can we add a class timetable too?").count() == 1)
+    check("The key is removed from the address bar after opening", "#chat=" not in d.url, d.url)
+    D.close()
     c.screenshot(path="/tmp/msg-client.png")
     o.screenshot(path="/tmp/msg-owner.png")
 

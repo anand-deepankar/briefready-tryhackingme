@@ -252,7 +252,12 @@ export function loadLocal(): LocalState | null {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as LocalState;
-    if (parsed.session && !Array.isArray(parsed.session.items)) return null;
+    if (!parsed || typeof parsed !== "object") return null;
+    const s = parsed.session;
+    // A damaged or very old saved review is dropped rather than crashing the page.
+    if (s && (!Array.isArray(s.items) || typeof s.result?.request !== "string" || !s.checklist || !s.questions)) {
+      return { ...parsed, session: null };
+    }
     return parsed;
   } catch {
     return null;

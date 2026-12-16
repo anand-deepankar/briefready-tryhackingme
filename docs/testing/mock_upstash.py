@@ -159,6 +159,11 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/__counts":
             return self.reply(COUNTS)
+        if self.path.startswith("/__ttl/"):
+            key = self.path[len("/__ttl/"):]
+            with LOCK:
+                exp = EXPIRES.get(key) if alive(key) else None
+                return self.reply(None if exp is None else round((exp - now_ms()) / 1000))
         if self.path == "/__keys":
             with LOCK:
                 return self.reply(sorted(k for k in list(DATA) if alive(k)))
