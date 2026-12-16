@@ -32,10 +32,17 @@ Paste one request and you get, in seconds:
 4. **A deliverables checklist**: what was confirmed to deliver, plus what to confirm before starting.
 5. **Prioritised client questions**: at most 7 shown, ranked by impact on scope, price and timeline. You can copy them as an email or chat message **in English, Hinglish or Hindi**, with the English kept alongside for you.
 6. **The client-reply loop.** Send the client a private answer link, or paste their reply. Each answer is checked the same way as the request: a clear answer becomes Confirmed with a quote from the reply, and a still-vague answer stays Unclear. You accept or reject each change, and nothing changes until you do.
-7. **A rough project sketch**: a wireframe of the site, store, app or design built **only from confirmed details**. Open decisions show as hatched “to be confirmed” blocks.
-8. **Live project progress**: the checklist doubles as checkpoints, with a progress bar and a delivery countdown that people following the project see update on their own.
-9. **Private messages** between a client and the owner, with live replies and a link to continue the conversation on another device.
-10. **Previous requests**: an opt-in shared history. Anyone can open these requests read-only. Only the owner, signed in with a password, can change or delete them.
+7. **Client asking for more?** Paste a later message and BriefReady sorts each ask: already in the brief, a new ask outside it, a change to something agreed (showing what it was), an answer to an open point, or still unclear. It drafts a reply in the client’s language, and you can add any ask to the brief.
+8. **A quote from the brief.** The confirmed scope becomes quote lines, and you type every price; BriefReady never guesses one. You get totals with optional GST and a check against the client’s budget. Open decisions are listed as not included until agreed, so they can’t creep in.
+9. **Print or save as PDF**: the brief and the quote as clean A4 documents.
+10. **What changed**: a history of every change to the brief, with before and after, and whether it came from the client or from you.
+11. **Upload a chat or email**: drop in a WhatsApp chat export or an email file and pick whose messages are the client’s. Files are read in the browser, not uploaded.
+12. **Reminders, alerts and the calendar**: a ready-to-send reminder for a client who hasn’t answered, an optional browser alert when they do, and the delivery date for Google Calendar, Apple Calendar or Outlook.
+13. **Light or dark**: an ivory light theme alongside the mahogany one.
+14. **A rough project sketch**: a wireframe of the site, store, app or design built **only from confirmed details**. Open decisions show as hatched “to be confirmed” blocks.
+15. **Live project progress**: the checklist doubles as checkpoints, with a progress bar and a delivery countdown that people following the project see update on their own.
+16. **Private messages** between a client and the owner, with live replies and a link to continue the conversation on another device.
+17. **Previous requests**: an opt-in shared history. Anyone can open these requests read-only. Only the owner, signed in with a password, can change or delete them.
 
 Everything is editable: labels, wording, brief lines, checklist items and questions. Your edits are marked, and every section has copy buttons.
 
@@ -48,6 +55,8 @@ These are the three improvements committed at the end of Round 2, delivered as w
 | **1. Client-reply loop.** A private answer link per request where the client answers in place, or the freelancer pastes the reply. Answers checked like requests. Answered points turn Confirmed with a quote from the reply; vague answers stay Unclear; everything updates once the owner approves. | **Done.** The client gets a phone-first answer page in their own language, with one-tap “Not sure yet” and “You decide”, drafts saved on their device, and protection against double submits. A pasted reply goes through the same rules, AI and quote check as a request. Numbered replies (“1. 25k 2. by 15 Jan”) are matched to the questions in order. A budget needs an amount and a deadline needs a date; “not sure yet” stays open; “you decide” is flagged as left to you. Accept or reject each change, or accept all clear answers at once. A new budget or deadline replaces the old one, and rejected answers don’t come back. Only hashes of the link keys are stored, the questions and answers expire after 30 days, and history viewers never see raw replies. |
 | **2. Decision maps per project type.** Websites, online stores, mobile apps and branding/design each with their own decisions, questions, checklists and sketches. Type detected from the confirmed deliverable and changeable in one click. | **Done.** Website 12 decisions; store 14 (adds payments, delivery and shipping, returns and refunds); app 15 (adds Android/iOS and offline use, sign-up and login, admin panel, app-store publishing); design 10 (adds file formats and usage rights, drops platforms and hosting). Each type has its own labels (“Products and categories”, “Screens”, “Concepts and pieces”), priorities, checklist lines and sketch blocks. Switching type re-checks only the automatic Missing points and keeps everything you edited. Project type was detected correctly for 12 of 12 requests in the held-out evaluation. |
 | **3. Hindi and Hinglish, both ways.** Devanagari and romanised Hinglish in the rules and quote checks, Hindi dates and amounts, and questions in the client’s language with English alongside. | **Done.** Language detection; Devanagari and Hinglish rules for deliverables, features, payments, content, platforms and sizes; amounts in words (“pachaas hazaar tak” becomes up to ₹50,000, “डेढ़ लाख” ₹1,50,000); durations (“do mahine mein”); Hindi month dates (“15 जनवरी 2027 तक”); Hindi and Hinglish vague words (“जल्दी”, “सस्ता सा”, “agle hafte”). Quote matching tolerates nukta and spelling variants. Every client question exists in English, Hinglish and Hindi (templates, not machine translation), and the answer page is in the client’s language too. Language was detected correctly for 12 of 12 held-out requests. |
+
+**Added after that, on request:** the scope-change checker, the quote builder, printable brief and quote, brief history, reminders and answer alerts, delivery dates for calendars, reading WhatsApp chat exports and email files, and a light theme (items 7 to 13 above).
 
 **Also since Round 2:** the results screen was reorganised so the review starts right after a compact header (it used to start below the fold, and a screen and a half down on phones), with a short three-step guide for first-time users. The client’s own vague words now rank above gaps of the same weight. A follow-up asks how to check quality words like “fast” and “SEO-friendly”. Client replies are hidden from shared-history viewers. Long pasted text tells you what was cut, and a damaged saved review no longer breaks the page.
 
@@ -101,6 +110,8 @@ F. Reply loop           answers → proposed changes → owner accepts or reject
 - **Rate limits are shared** by every server instance through Redis. The limits are 30 analyses, 15 messages, 10 answer links and 30 answer saves per 10 minutes per address. Keys are hashed, so no IP address is stored.
 - **Groq** is used because its free tier needs no card and, per Groq, it doesn’t train on API inputs or keep inference data by default. The API key stays on the server.
 - **Prompt-injection resistant.** Text is wrapped as data, output must match a strict schema, and quote verification means injected text can’t create unquoted “facts”.
+- **Quotes stay private**: the quote is kept with your review. Viewers of a shared request never see it.
+- **Uploaded chats and emails never leave the browser**: they're read on your device, and only the text you choose to review is sent, with personal details masked like any request.
 - **Built-in examples reuse a stored AI result for 24 hours**, so the people trying them don’t use up the free Groq allowance. Nothing a visitor types is cached.
 
 ## Testing
@@ -109,9 +120,10 @@ Every suite passes on the submitted code. Details and how to run each one are in
 
 | Suite | Checks |
 |---|---|
-| Unit tests: rules (English, Hinglish, Hindi), amounts, dates, vague terms, masking, quote checks, coverage per project type, type switching, question languages, answer reading, accepting and rejecting replies, rate limits, scoring | **174** (`npm test`) |
+| Unit tests: rules (English, Hinglish, Hindi), amounts, dates, vague terms, masking, quote checks, coverage per project type, type switching, question languages, answer reading, accepting and rejecting replies, scope check, quote totals and budget, brief history, reminders, calendar files, chat and email import, rate limits, scoring | **197** (`npm test`) |
+| New features in a real browser: chat and email upload, calendar link and .ics, printed brief and quote (their PDF text checked), brief history, quote builder, scope checker, reminder, answer alerts and tab count, light theme, axe scans in both themes | **45** |
 | Client-reply loop in a real browser: link, answer page on a phone, double clicks, drafts, bad and deleted links, proposals, accept/reject, reload, pasted replies, Hinglish, accessibility scan | **37** |
-| Answer links across two server instances on shared storage: hashed keys, 30-day expiry, version conflicts, masking, limits, deletion, owner autosave, privacy for viewers | **32** |
+| Answer links across two server instances on shared storage: hashed keys, 30-day expiry, version conflicts, masking, limits, deletion, owner autosave, privacy for viewers (no replies, links or quotes) | **34** |
 | Robustness: empty, over-long, hostile and gibberish input, offline and broken server responses, double clicks, refresh, damaged saved data, the answer page offline | **21** |
 | Persona walkthroughs (simulated, see below) | **42** |
 | Shared-history permissions | **31** |
@@ -171,8 +183,9 @@ src/app/api/replies/              make an answer link; read, answer and delete i
 src/app/api/requests/             history list, open, owner edit and delete
 src/app/api/owner/                owner sign-in and sign-out
 src/app/api/messages/             private client conversations and the owner inbox
-src/components/                   BriefReadyApp (state), OriginalText, ReviewTab, OutputTabs, RepliesTab, AnswerForm,
-                                  ProjectTypePicker, NextSteps, ProgressPanel, ProjectSketch, HistoryModal, MessageWidget
+src/components/                   BriefReadyApp (state), OriginalText, ReviewTab, OutputTabs, RepliesTab, AnswerForm, QuoteTab,
+                                  PrintSheets, FileImport, ThemeToggle, ProjectTypePicker, NextSteps, ProgressPanel,
+                                  ProjectSketch, HistoryModal, MessageWidget
 src/lib/decisions.ts              every decision, its tier and question in 3 languages; the map for each project type
 src/lib/language.ts               English / Hinglish / Hindi detection
 src/lib/hindi.ts                  Hindi and Hinglish numbers, amounts, durations and dates
@@ -183,6 +196,11 @@ src/lib/llm.ts                    Groq call, prompt and JSON schema
 src/lib/verify.ts                 quote verification, misfiled quotes, coverage per type
 src/lib/compose.ts                brief, checklist, questions and copy formats
 src/lib/reply.ts                  reading answers, proposals, accepting them into the review
+src/lib/scope.ts                  sorting a later client message against the brief, and the reply to send
+src/lib/quote.ts                  quote lines from confirmed scope, totals, GST, budget check, exclusions
+src/lib/changes.ts                brief history: what changed, when and why
+src/lib/importFile.ts             WhatsApp chat exports and email files
+src/lib/calendar.ts, nudge.ts     delivery date for calendars; reminder text
 src/lib/session.ts                one review and everything done to it
 src/lib/sketch.ts                 the rough project sketch
 src/lib/server/                   storage for history, messages and answer links; owner sign-in; validation; limits
@@ -196,7 +214,7 @@ docs/testing/                     browser and API test suites, mocks and results
 2. **Measure the AI path on the held-out set** with a paid key, so the numbers aren’t limited by the free tier, and record which model answered each request.
 3. **Send from where the work happens**: share the answer link straight to WhatsApp Business, and get notified when a client answers.
 4. **Accounts for teams**: projects that follow a freelancer across devices, instead of living in one browser.
-5. **A quote from the brief**: turn confirmed scope into a line-item estimate the client can approve.
+5. **Client sign-off**: a link where the client approves the final brief and quote with one tap, kept as a record.
 6. **More languages and project types**: Tamil, Marathi and Bengali templates; video editing and marketing retainers.
 
 ## Team
