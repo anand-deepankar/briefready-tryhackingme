@@ -112,6 +112,7 @@ Every suite passes on the submitted code. Details and how to run each one are in
 | Unit tests: rules (English, Hinglish, Hindi), amounts, dates, vague terms, masking, quote checks, coverage per project type, type switching, question languages, answer reading, accepting and rejecting replies, rate limits, scoring | **172** (`npm test`) |
 | Client-reply loop in a real browser: link, answer page on a phone, double clicks, drafts, bad and deleted links, proposals, accept/reject, reload, pasted replies, Hinglish, accessibility scan | **37** |
 | Answer links across two server instances on shared storage: hashed keys, 30-day expiry, version conflicts, masking, limits, deletion, owner autosave, privacy for viewers | **32** |
+| Robustness: empty, over-long, hostile and gibberish input, offline and broken server responses, double clicks, refresh, damaged saved data, the answer page offline | **21** |
 | Persona walkthroughs (simulated, see below) | **42** |
 | Shared-history permissions | **31** |
 | Multi-server rate limits and history, Redis down | **21** |

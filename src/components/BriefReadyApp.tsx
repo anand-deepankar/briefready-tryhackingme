@@ -181,7 +181,8 @@ export function BriefReadyApp() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text, save: share, replaceId: isOwner && replaceId ? replaceId : undefined }),
       });
-      const data = (await res.json()) as {
+      // An error page from a proxy or the host isn't JSON; fall back to a plain message.
+      const data = (await res.json().catch(() => ({}))) as {
         result?: AnalysisResult;
         entryId?: string | null;
         storage?: StorageMode;
@@ -237,7 +238,7 @@ export function BriefReadyApp() {
   async function openEntry(id: string) {
     try {
       const res = await fetch(`/api/requests/${id}`, { cache: "no-store" });
-      const data = (await res.json()) as { entry?: HistoryEntry; owner?: boolean; error?: string };
+      const data = (await res.json().catch(() => ({}))) as { entry?: HistoryEntry; owner?: boolean; error?: string };
       if (!res.ok || !data.entry) throw new Error(data.error || "That request couldn’t be opened.");
       dirty.current = false;
       lastUpdatedAt.current = data.entry.updatedAt;
