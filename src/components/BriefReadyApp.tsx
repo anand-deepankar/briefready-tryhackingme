@@ -302,8 +302,8 @@ export function BriefReadyApp() {
               Know what the client actually asked for.
             </h1>
             <p className="reveal mt-4 max-w-xl text-[17px] leading-relaxed text-ivory-100/75">
-              Paste the request. BriefReady quotes every fact, flags every vague word and lists what’s missing, so you can
-              ask before you quote. It never fills a gap with a guess.
+              Paste the request, in English, Hinglish or Hindi. BriefReady quotes every fact, flags every vague word and lists
+              what’s missing for that kind of project, so you can ask before you quote. It never fills a gap with a guess.
             </p>
 
             <div className="glass reveal-lg mt-7 rounded-2xl p-4 sm:p-5">

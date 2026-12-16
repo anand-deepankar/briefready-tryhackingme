@@ -1,4 +1,5 @@
 """End-to-end test of the client-reply loop (Round 3, improvement 1).
+(Alerts are read as p[role=alert]: Next.js adds its own empty role=alert region for route announcements.)
 
 Run against a production build with no AI key, so results are deterministic:
     PORT=3100 npm start
@@ -121,13 +122,13 @@ with sync_playwright() as p:
     # Bad links
     bad = client.new_page()
     bad.goto(BASE + "/answer#nothing")
-    bad.wait_for_selector("[role=alert]")
-    check("A malformed link explains what to do", "Ask the person who sent it" in bad.inner_text("[role=alert]"))
+    bad.wait_for_selector("p[role=alert]")
+    check("A malformed link explains what to do", "Ask the person who sent it" in bad.inner_text("p[role=alert]"))
     wrong = url.rsplit(".", 1)[0] + ".wrongwrongwrongkey"
     bad.goto(wrong)
     bad.reload()
-    bad.wait_for_selector("[role=alert]")
-    check("A wrong key is refused", "isn’t valid" in bad.inner_text("[role=alert]"))
+    bad.wait_for_selector("p[role=alert]")
+    check("A wrong key is refused", "isn’t valid" in bad.inner_text("p[role=alert]"))
 
     # --- Back to the freelancer ------------------------------------------------------
     page.click("button:has-text('Check for answers')")
@@ -203,8 +204,8 @@ with sync_playwright() as p:
     page.click("button:has-text('Delete link and answers')")
     page.wait_for_selector("button:has-text('Create answer link')")
     cp.reload()
-    cp.wait_for_selector("[role=alert]")
-    check("A deleted link stops working for the client", "isn’t valid" in cp.inner_text("[role=alert]"))
+    cp.wait_for_selector("p[role=alert]")
+    check("A deleted link stops working for the client", "isn’t valid" in cp.inner_text("p[role=alert]"))
 
     # --- Hinglish ---------------------------------------------------------------
     page.click("text=New request")
