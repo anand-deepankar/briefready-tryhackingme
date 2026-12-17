@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CopyButton } from "./ui";
 
 export const OWNER_EVENT = "briefready:owner";
+const DEMO_CLIENT_KEY = "briefready:demo-client";
 const THREAD_KEY = "briefready:thread";
 
 interface Msg {
@@ -27,6 +28,7 @@ interface Summary {
   updatedAt: number;
   unreadForOwner: number;
   last: Msg | null;
+  demo?: boolean;
 }
 interface OwnerThread extends Omit<Summary, "last"> {
   messages: Msg[];
@@ -139,7 +141,11 @@ function Composer({ onSend, placeholder }: { onSend: (text: string) => Promise<b
 
 export function MessageWidget() {
   const [open, setOpen] = useState(false);
+  // "owner" = shows the inbox: the owner, or the demo owner (who sees the demo inbox only).
   const [owner, setOwner] = useState(false);
+  const [role, setRole] = useState<"owner" | "demo" | null>(null);
+  // Demo mode for a client: messages go to the demo inbox (turned on by visiting /?demo).
+  const [demoClient, setDemoClient] = useState(false);
   const [contact, setContact] = useState<ContactInfo>({ whatsapp: null, email: null });
   const [error, setError] = useState<string | null>(null);
   // Client side
@@ -158,8 +164,9 @@ export function MessageWidget() {
   const refreshOwner = useCallback(async () => {
     try {
       const r = await fetch("/api/owner", { cache: "no-store" });
-      const d = (await r.json()) as { owner?: boolean; contact?: ContactInfo };
-      setOwner(Boolean(d.owner));
+      const d = (await r.json()) as { owner?: boolean; role?: "owner" | "demo" | null; contact?: ContactInfo };
+      setRole(d.role ?? (d.owner ? "owner" : null));
+      setOwner(Boolean(d.role ?? d.owner));
       if (d.contact) setContact(d.contact);
     } catch {
       // ignore
@@ -207,10 +214,16 @@ export function MessageWidget() {
         history.replaceState(null, "", window.location.pathname + window.location.search);
         setOpen(true);
       }
+      if (new URLSearchParams(window.location.search).has("demo")) writeLocal(DEMO_CLIENT_KEY, true);
+      setDemoClient(readLocal<boolean>(DEMO_CLIENT_KEY) === true);
       setMine(readLocal<{ threadId: string; token: string }>(THREAD_KEY));
       void refreshOwner();
     });
-    const onOwner = (e: Event) => setOwner(Boolean((e as CustomEvent<boolean>).detail));
+    const onOwner = (e: Event) => {
+      const r = (e as CustomEvent<"owner" | "demo" | null>).detail;
+      setRole(r);
+      setOwner(Boolean(r));
+    };
     window.addEventListener(OWNER_EVENT, onOwner);
     return () => {
       cancelled = true;
@@ -261,7 +274,7 @@ export function MessageWidget() {
     const r = await fetch("/api/messages", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...form, entryId: aboutEntry && entry ? entry.id : null }),
+      body: JSON.stringify({ ...form, entryId: aboutEntry && entry ? entry.id : null, demo: demoClient }),
     });
     const d = (await r.json().catch(() => ({}))) as { thread?: ClientThread; threadId?: string; token?: string; error?: string };
     if (!r.ok || !d.thread) {
@@ -359,8 +372,20 @@ export function MessageWidget() {
           <div className="mb-2 flex items-start justify-between gap-2">
             <div>
               <h2 className="font-display text-2xl font-semibold text-ivory-50">
-                {owner ? (openThread ? openThread.name : "Messages") : "Message the owner"}
+                {owner ? (openThread ? openThread.name : role === "demo" ? "Demo inbox" : "Messages") : "Message the owner"}
               </h2>
+              {role === "demo" && !openThread && (
+                <div className="mt-1 text-xs leading-relaxed text-ivory-100/65">
+                  <p>
+                    Only messages sent in demo mode or about a demo request show here, never real clients’ messages. To try it,
+                    open this link in a private window and send a message:
+                  </p>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                    <code className="rounded bg-black/20 px-1.5 py-0.5 text-ivory-50">{typeof window !== "undefined" ? `${window.location.origin}/?demo` : "/?demo"}</code>
+                    <CopyButton label="Copy link" getText={() => `${window.location.origin}/?demo`} />
+                  </div>
+                </div>
+              )}
               {!owner && (
                 <p className="text-xs text-ivory-100/65">
                   Private: only you and the owner can see this conversation.
@@ -401,6 +426,9 @@ export function MessageWidget() {
                   >
                     <span className="flex items-center justify-between gap-2">
                       <span className="truncate text-sm font-semibold text-ivory-50">{t.name}</span>
+                      {t.demo && role === "owner" && (
+                        <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-ivory-100/75">Demo</span>
+                      )}
                       {t.unreadForOwner > 0 && (
                         <span className="rounded-full bg-[#a3283a] px-1.5 py-0.5 text-[11px] font-bold text-white">
                           {t.unreadForOwner} new
@@ -455,6 +483,21 @@ export function MessageWidget() {
           )}
 
           {/* ---------------- Client: start or continue a conversation ---------------- */}
+          {!owner && demoClient && (
+            <p className="mb-2 rounded-lg border border-gold-300/25 bg-white/5 px-3 py-1.5 text-xs text-ivory-100/80">
+              Demo mode: your messages go to the demo inbox, not the real owner.{" "}
+              <button
+                type="button"
+                className="underline underline-offset-2 hover:text-gold-200"
+                onClick={() => {
+                  writeLocal(DEMO_CLIENT_KEY, null);
+                  setDemoClient(false);
+                }}
+              >
+                Leave demo mode
+              </button>
+            </p>
+          )}
           {!owner && thread && (
             <>
               {thread.entryTitle && <p className="text-xs text-gold-200">About “{thread.entryTitle}”</p>}

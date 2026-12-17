@@ -25,7 +25,7 @@ import {
 import type { AnalysisResult, Lang, ReviewItem } from "@/lib/types";
 import { newId } from "@/lib/verify";
 import { Dossier } from "./Dossier";
-import { HistoryModal, OPEN_HISTORY_EVENT } from "./HistoryModal";
+import { DemoSignIn, HistoryModal, OPEN_HISTORY_EVENT, type Role } from "./HistoryModal";
 import { NextSteps } from "./NextSteps";
 import { ProgressPanel } from "./ProgressPanel";
 import { ProjectSketch } from "./ProjectSketch";
@@ -65,7 +65,12 @@ export function BriefReadyApp() {
   const [entryId, setEntryId] = useState<string | null>(null);
   const [readOnly, setReadOnly] = useState(false);
   const [fromHistory, setFromHistory] = useState(false);
-  const [isOwner, setIsOwner] = useState(false);
+  // Signed in as the owner, as the demo owner (who may change only demo requests), or not at all.
+  const [role, setRole] = useState<Role>(null);
+  // Whether the saved request open now was saved in the demo.
+  const [entryDemo, setEntryDemo] = useState(false);
+  const [demoPassword, setDemoPassword] = useState<string | null>(null);
+  const isOwner = role === "owner" || (role === "demo" && entryDemo);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [share, setShare] = useState(false);
   const [storage, setStorage] = useState<StorageMode | null>(null);
@@ -87,12 +92,17 @@ export function BriefReadyApp() {
         setEntryId(saved.entryId ?? null);
         setReadOnly(Boolean(saved.readOnly));
         setFromHistory(Boolean(saved.fromHistory));
+        setEntryDemo(Boolean(saved.entryDemo));
       }
       setRestored(true);
     });
     fetch("/api/owner", { cache: "no-store" })
       .then((r) => r.json())
-      .then((d: { owner?: boolean }) => !cancelled && setIsOwner(Boolean(d.owner)))
+      .then((d: { owner?: boolean; role?: Role; demo?: { password: string } | null }) => {
+        if (cancelled) return;
+        setRole(d.role ?? (d.owner ? "owner" : null));
+        setDemoPassword(d.demo?.password ?? null);
+      })
       .catch(() => undefined);
     const openHistory = () => setHistoryOpen(true);
     window.addEventListener(OPEN_HISTORY_EVENT, openHistory);
@@ -107,8 +117,8 @@ export function BriefReadyApp() {
   }, []);
 
   useEffect(() => {
-    if (restored) saveLocal({ session, draft, entryId, readOnly, fromHistory });
-  }, [session, draft, restored, entryId, readOnly, fromHistory]);
+    if (restored) saveLocal({ session, draft, entryId, readOnly, fromHistory, entryDemo });
+  }, [session, draft, restored, entryId, readOnly, fromHistory, entryDemo]);
 
   // The owner's edits to a saved request are written back to the shared history.
   useEffect(() => {
@@ -219,6 +229,7 @@ export function BriefReadyApp() {
       const data = (await res.json().catch(() => ({}))) as {
         result?: AnalysisResult;
         entryId?: string | null;
+        demo?: boolean;
         storage?: StorageMode;
         error?: string;
       };
@@ -227,6 +238,7 @@ export function BriefReadyApp() {
       setSession(newSession(data.result));
       setImported(null);
       setEntryId(data.entryId ?? null);
+      if (!replaceId) setEntryDemo(Boolean(data.demo));
       setStorage(data.storage ?? null);
       setReadOnly(false);
       setFromHistory(Boolean(isOwner && replaceId));
@@ -252,7 +264,7 @@ export function BriefReadyApp() {
     session,
     update,
     enabled: Boolean(session) && !readOnly,
-    ownerSignedIn: isOwner,
+    ownerSignedIn: role === "owner",
     announce,
   });
 
@@ -281,7 +293,7 @@ export function BriefReadyApp() {
       setLastSynced(Date.now());
       setSession(data.entry.session);
       setEntryId(id);
-      setIsOwner(Boolean(data.owner));
+      setEntryDemo(Boolean(data.entry.demo));
       setReadOnly(!data.owner);
       setFromHistory(true);
       setSaveState("idle");
@@ -295,12 +307,12 @@ export function BriefReadyApp() {
   }
 
   const onOwnerChange = useCallback(
-    (owner: boolean) => {
-      setIsOwner(owner);
-      // A request opened from the history is editable only while signed in as the owner.
-      if (entryId && fromHistory) setReadOnly(!owner);
+    (next: Role) => {
+      setRole(next);
+      // A request opened from the history is editable only by the owner, or by the demo owner if it's a demo request.
+      if (entryId && fromHistory) setReadOnly(!(next === "owner" || (next === "demo" && entryDemo)));
     },
-    [entryId, fromHistory],
+    [entryId, fromHistory, entryDemo],
   );
 
   const history = (
@@ -465,6 +477,18 @@ export function BriefReadyApp() {
                 {aiConfigured === false && " AI isn’t configured on this server, so built-in rules will be used."}
               </p>
             </div>
+            {demoPassword && !role && (
+              <div className="mt-4">
+                <DemoSignIn compact password={demoPassword} onSignedIn={() => setRole("demo")} />
+              </div>
+            )}
+            {role === "demo" && (
+              <p className="mt-4 rounded-xl border border-gold-300/30 bg-gold-500/10 px-3 py-2.5 text-sm leading-relaxed text-ivory-100/85">
+                <strong className="font-semibold text-gold-200">Signed in as the demo owner.</strong> Tick “Add this request to the shared
+                history” to save a demo request. You can then change it, set a delivery date and tick off progress, open it in a private
+                window to follow it live as a client, and reply to messages in the demo inbox.
+              </p>
+            )}
           </div>
 
           <div className="reveal-lg hidden lg:block">
@@ -516,7 +540,7 @@ export function BriefReadyApp() {
   const historyNote = readOnly
     ? "You’re viewing a saved request. Only the owner can change it, but you can copy anything or review a new request."
     : entryId && isOwner
-      ? `Owner: your changes save to the shared history automatically.${
+      ? `${role === "demo" ? "Demo owner: your changes save to this demo request automatically." : "Owner: your changes save to the shared history automatically."}${
           saveState === "saving" ? " Saving…" : saveState === "saved" ? " Saved." : saveState === "error" ? " The last change didn’t save; try again." : ""
         }`
       : entryId

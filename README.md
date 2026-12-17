@@ -22,6 +22,23 @@ Freelancers and small teams get project requests like *“Build a modern website
 
 No account is needed for any of this.
 
+### Demo owner account (for judges and testers)
+
+Some things only the owner can do: change or delete a saved request, set a delivery date and tick off progress that people following the project see live, and reply to clients' messages. To try them, use the **demo owner account**. Its password is shown on the site under the request box and in **Previous requests**:
+
+| Account | Password | Where to sign in |
+|---|---|---|
+| Demo owner | `briefready-demo` | The **Sign in as the demo owner** button on the start page, or in **Previous requests** |
+
+The demo owner works in a sandbox. It can change and delete only requests saved while signed in as the demo (they're marked **Demo**), and its inbox shows only demo messages. It can't change anyone else's requests or read real clients' messages. To message the demo inbox as a client, open `/?demo` in a private window.
+
+A quick tour as the demo owner:
+
+1. Sign in as the demo owner, tick **Add this request to the shared history** and review a request.
+2. Change a point, set a delivery date and tick a checklist item; it saves automatically.
+3. Open the same request from **Previous requests** in a private window: that's the client's live view, which updates on its own.
+4. In the private window, open `/?demo` and send a message; reply to it from the demo inbox (the **Messages** button).
+
 ## What BriefReady does
 
 Paste one request and you get, in seconds:
@@ -106,6 +123,7 @@ F. Reply loop           answers → proposed changes → owner accepts or reject
 - **Personal details are masked** before any text reaches the AI provider, the shared history, an answer link or browser storage. This covers emails, phone numbers, UPI IDs, GSTIN, PAN, Aadhaar, card and bank account numbers, IFSC codes, pasted passwords and API keys, and names or addresses the client labels. Budgets, dates, page counts and business names are left alone.
 - **Answer links are private.** The link’s key sits after the `#`, so it never reaches server logs. The server keeps only a hash of it, plus the questions and the client’s answers (masked), for 30 days. Your review never leaves your browser. The client can’t delete the link or read anything else. Two open tabs can’t silently overwrite each other’s answers.
 - **Only the owner can change or delete** saved requests. The server checks a signed cookie on every change, and five wrong passwords from one address lock sign-in for 15 minutes. Viewers of a saved request see the review, never the client’s raw replies or the answer link.
+- **The demo owner is sandboxed.** Its cookie is signed separately and can never pass as the owner’s; every route checks it. It may change only requests saved in the demo, sees only demo messages, can’t read answer links without their key, and only its newest 25 demo requests are kept. `DEMO_PASSWORD` changes its password; `DEMO_ACCOUNT=off` turns it off. It's off automatically if its password would match the owner's.
 - **Messages are private**: each conversation is tied to a random key kept in the client’s browser, stored only as a hash.
 - **Rate limits are shared** by every server instance through Redis. The limits are 30 analyses, 15 messages, 10 answer links and 30 answer saves per 10 minutes per address. Keys are hashed, so no IP address is stored.
 - **Groq** is used because its free tier needs no card and, per Groq, it doesn’t train on API inputs or keep inference data by default. The API key stays on the server.
@@ -120,7 +138,8 @@ Every suite passes on the submitted code. Details and how to run each one are in
 
 | Suite | Checks |
 |---|---|
-| Unit tests: rules (English, Hinglish, Hindi), amounts, dates, vague terms, masking, quote checks, coverage per project type, type switching, question languages, answer reading, accepting and rejecting replies, scope check, quote totals and budget, brief history, reminders, calendar files, chat and email import, rate limits, scoring | **197** (`npm test`) |
+| Unit tests: rules (English, Hinglish, Hindi), amounts, dates, vague terms, masking, quote checks, coverage per project type, type switching, question languages, answer reading, accepting and rejecting replies, scope check, quote totals and budget, brief history, reminders, calendar files, chat and email import, owner and demo sign-in, rate limits, scoring | **203** (`npm test`) |
+| Demo owner account: password on the site, one-click sign-in, sandbox rules for requests, messages and answer links, demo requests pruned, demo inbox end to end with a client in demo mode | **41** |
 | New features in a real browser: chat and email upload, calendar link and .ics, printed brief and quote (their PDF text checked), brief history, quote builder, scope checker, reminder, answer alerts and tab count, light theme, axe scans in both themes | **45** |
 | Client-reply loop in a real browser: link, answer page on a phone, double clicks, drafts, bad and deleted links, proposals, accept/reject, reload, pasted replies, Hinglish, accessibility scan | **37** |
 | Answer links across two server instances on shared storage: hashed keys, 30-day expiry, version conflicts, masking, limits, deletion, owner autosave, privacy for viewers (no replies, links or quotes) | **34** |
@@ -157,7 +176,7 @@ npm test                       # unit tests
 npm run eval                   # labelled evaluation (rules-only, offline); EVAL_SET=v2 for the held-out set
 ```
 
-With no keys at all, the app runs in rules-only mode and keeps the history, messages and answer links in memory. Every feature, including the reply loop, works this way. `OWNER_PASSWORD` in `.env.local` turns on owner sign-in.
+With no keys at all, the app runs in rules-only mode and keeps the history, messages and answer links in memory. Every feature works this way, including the reply loop and the demo owner account (password `briefready-demo`). `OWNER_PASSWORD` in `.env.local` turns on the real owner's sign-in.
 
 ## Deploy (Vercel)
 
@@ -166,6 +185,7 @@ With no keys at all, the app runs in rules-only mode and keeps the history, mess
    - Add `GROQ_API_KEY` (free at console.groq.com).
    - Add `OWNER_PASSWORD` (any strong password). It signs the owner cookie, so changing it signs the owner out everywhere.
    - Optionally add `OWNER_WHATSAPP` (with country code) and `OWNER_EMAIL` to show direct-contact buttons.
+   - Optionally set `DEMO_PASSWORD` to change the demo owner's password (default `briefready-demo`), or `DEMO_ACCOUNT=off` to turn the demo off.
 3. **Shared storage** keeps the history, messages and answer links, and lets rate limits work across server instances:
    - Go to **vercel.com/marketplace/upstash**, then **Install**, then **Create New Upstash Account**.
    - Choose **Upstash for Redis**, keep the suggested region, and pick the **Free** plan.

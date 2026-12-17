@@ -54,7 +54,7 @@ with sync_playwright() as p:
     O = b.new_context(viewport={"width": 1366, "height": 900}); o = O.new_page(); o.on("pageerror", lambda e: errs.append(str(e)))
     o.goto(BASE); o.wait_for_timeout(400)
     o.click("text=Previous requests"); o.wait_for_selector("[role=dialog]")
-    o.fill("#owner-pw", PW); o.click("text=Sign in"); o.wait_for_timeout(600)
+    o.fill("#owner-pw", PW); o.click("form:has(#owner-pw) button[type=submit]"); o.wait_for_timeout(600)
     o.keyboard.press("Escape"); o.wait_for_timeout(300)
     check("Owner's button switches to Messages with an unread badge", o.locator("button:has-text('Messages') >> text=1").count() >= 1, o.locator("button[aria-controls=message-panel]").inner_text())
     o.click("button[aria-controls=message-panel]"); o.wait_for_selector("#message-panel")

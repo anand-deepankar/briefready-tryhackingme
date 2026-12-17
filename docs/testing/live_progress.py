@@ -27,7 +27,7 @@ with sync_playwright() as p:
     # owner updates
     O=b.new_context(viewport={"width":1366,"height":900}); o=O.new_page()
     o.goto(BASE); o.wait_for_timeout(400); o.click("text=Previous requests"); o.wait_for_selector("[role=dialog]")
-    o.fill("#owner-pw",PW); o.click("text=Sign in"); o.wait_for_timeout(500)
+    o.fill("#owner-pw",PW); o.click("form:has(#owner-pw) button[type=submit]"); o.wait_for_timeout(500)
     o.locator("[role=dialog] li button").first.click(); o.wait_for_selector("text=Owner: your changes save")
     due = time.localtime(time.time()+2*86400+5*3600+120)
     o.fill("#due-at", time.strftime("%Y-%m-%dT%H:%M", due))

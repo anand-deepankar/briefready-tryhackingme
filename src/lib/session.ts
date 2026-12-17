@@ -248,6 +248,8 @@ export interface LocalState {
   readOnly?: boolean;
   /** True when the session was opened from the shared history (not reviewed here). */
   fromHistory?: boolean;
+  /** True when that entry was saved in the demo (so the demo owner may change it). */
+  entryDemo?: boolean;
 }
 
 export function saveLocal(value: LocalState): void {

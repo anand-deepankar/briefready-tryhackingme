@@ -78,9 +78,9 @@ with sync_playwright() as p:
     O = b.new_context(viewport={"width": 1366, "height": 900}); o = O.new_page(); o.on("pageerror", lambda e: errs.append(str(e)))
     o.goto(BASE); o.wait_for_timeout(300)
     o.click("text=Previous requests"); o.wait_for_selector("[role=dialog]"); o.wait_for_timeout(300)
-    o.fill("#owner-pw", "wrong"); o.click("text=Sign in"); o.wait_for_timeout(300)
+    o.fill("#owner-pw", "wrong"); o.click("form:has(#owner-pw) button[type=submit]"); o.wait_for_timeout(300)
     check("Wrong password is refused with a message", o.locator("text=That password isn’t right.").count() == 1)
-    o.fill("#owner-pw", PW); o.click("text=Sign in"); o.wait_for_timeout(500)
+    o.fill("#owner-pw", PW); o.click("form:has(#owner-pw) button[type=submit]"); o.wait_for_timeout(500)
     check("Owner signs in", o.get_by_text("Signed in as the owner", exact=True).count() == 1)
     cookie = [c for c in O.cookies() if c["name"] == "br_owner"]
     check("Owner cookie is httpOnly and SameSite=Strict", bool(cookie) and cookie[0]["httpOnly"] and cookie[0]["sameSite"] == "Strict", str(cookie))

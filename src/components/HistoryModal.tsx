@@ -21,11 +21,59 @@ export function HistoryButton() {
   );
 }
 
+export type Role = "owner" | "demo" | null;
+
 interface ListResponse {
   entries: HistorySummary[];
   owner: boolean;
+  role?: Role;
   ownerConfigured: boolean;
+  /** The demo owner account, if this server offers one. Its password is public on purpose. */
+  demo?: { password: string } | null;
   storage: StorageMode;
+}
+
+/** The demo account box: a one-click sign-in with the password shown. */
+export function DemoSignIn({ password, onSignedIn, compact = false }: { password: string; onSignedIn: () => void; compact?: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function go() {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/owner", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      });
+      const json = (await res.json().catch(() => ({}))) as { error?: string; role?: Role };
+      if (!res.ok) throw new Error(json.error ?? "Sign-in failed.");
+      window.dispatchEvent(new CustomEvent(OWNER_EVENT, { detail: json.role ?? "demo" }));
+      onSignedIn();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Sign-in failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className={`rounded-xl border border-gold-300/30 bg-gold-500/10 ${compact ? "px-3 py-2.5" : "p-3"}`}>
+      <p className="text-sm font-semibold text-gold-200">Testing BriefReady? Use the demo owner account</p>
+      <p className="mt-0.5 text-xs leading-relaxed text-ivory-100/75">
+        Password <code className="rounded bg-black/20 px-1.5 py-0.5 font-semibold text-ivory-50">{password}</code>. It can save requests and then
+        change, delete and track them, and reply in the demo inbox. It can’t change anyone else’s requests or read real messages.
+      </p>
+      <button type="button" onClick={go} disabled={busy} className="btn-gold mt-2 px-3 py-1.5 text-sm">
+        {busy ? "Signing in…" : "Sign in as the demo owner"}
+      </button>
+      {error && (
+        <p role="alert" className="mt-1 text-xs text-[#ffd5db]">
+          {error}
+        </p>
+      )}
+    </div>
+  );
 }
 
 function when(ts: number): string {
@@ -43,7 +91,7 @@ export function HistoryModal({
   onClose: () => void;
   onOpen: (id: string) => void;
   currentId: string | null;
-  onOwnerChange: (owner: boolean) => void;
+  onOwnerChange: (role: Role) => void;
 }) {
   const [data, setData] = useState<ListResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -60,8 +108,9 @@ export function HistoryModal({
       const json = (await res.json()) as ListResponse;
       setData(json);
       setLoadedAt(Date.now());
-      onOwnerChange(json.owner);
-      window.dispatchEvent(new CustomEvent(OWNER_EVENT, { detail: json.owner }));
+      const role: Role = json.role ?? (json.owner ? "owner" : null);
+      onOwnerChange(role);
+      window.dispatchEvent(new CustomEvent(OWNER_EVENT, { detail: role }));
       setError(null);
     } catch {
       setError("The history couldn’t be loaded. Check your connection and try again.");
@@ -89,6 +138,8 @@ export function HistoryModal({
   if (!open) return null;
 
   const owner = data?.owner ?? false;
+  const role: Role = data?.role ?? (owner ? "owner" : null);
+  const canEdit = (e: HistorySummary) => role === "owner" || (role === "demo" && Boolean(e.demo));
   const q = query.trim().toLowerCase();
   const entries = (data?.entries ?? []).filter(
     (e) => !q || e.title.toLowerCase().includes(q) || e.preview.toLowerCase().includes(q),
@@ -142,9 +193,11 @@ export function HistoryModal({
               Previous requests
             </h2>
             <p className="mt-1 text-sm text-ivory-100/70">
-              {owner
+              {role === "owner"
                 ? "You’re signed in as the owner. You can open, change and delete any request."
-                : "Anyone can open these and review new requests. Only the owner can change or delete saved ones."}
+                : role === "demo"
+                  ? "You’re signed in as the demo owner. Requests you save now are marked Demo, and you can change or delete those; the rest stay read-only."
+                  : "Anyone can open these and review new requests. Only the owner can change or delete saved ones."}
             </p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="btn-glass h-9 w-9 shrink-0 p-0">
@@ -195,7 +248,10 @@ export function HistoryModal({
                     <LabelBadge label="unclear" className="ml-1" /> {e.counts.unclear}
                     <LabelBadge label="missing" className="ml-1" /> {e.counts.missing}
                     <span className="ml-1">· {when(e.createdAt)}</span>
-                    {e.editedByOwner && <span className="rounded-full bg-gold-500/15 px-2 py-0.5 text-gold-200">Updated by owner</span>}
+                    {e.demo && <span className="rounded-full bg-white/10 px-2 py-0.5 text-ivory-100/80">Demo</span>}
+                    {e.editedByOwner && (
+                      <span className="rounded-full bg-gold-500/15 px-2 py-0.5 text-gold-200">{e.demo ? "Updated in the demo" : "Updated by owner"}</span>
+                    )}
                   </div>
                   {e.progress && e.progress.total > 0 && (
                     <div className="mt-2 flex items-center gap-2">
@@ -213,7 +269,7 @@ export function HistoryModal({
                     </div>
                   )}
                 </button>
-                {owner &&
+                {canEdit(e) &&
                   (confirmDelete === e.id ? (
                     <div className="flex shrink-0 flex-col gap-1">
                       <button type="button" onClick={() => remove(e.id)} className="btn-gold px-2.5 py-1 text-xs">
@@ -238,17 +294,20 @@ export function HistoryModal({
           ))}
         </ul>
 
-        <div className="mt-4 border-t border-gold-300/15 pt-4">
-          {owner ? (
+        <div className="mt-4 space-y-3 border-t border-gold-300/15 pt-4">
+          {role ? (
             <div className="flex items-center justify-between gap-3">
-              <p className="text-sm text-gold-200">Signed in as the owner</p>
+              <p className="text-sm text-gold-200">{role === "demo" ? "Signed in as the demo owner" : "Signed in as the owner"}</p>
               <button type="button" onClick={signOut} className="btn-glass px-3 py-1.5 text-sm">
                 Sign out
               </button>
             </div>
-          ) : data?.ownerConfigured === false ? (
-            <p className="text-xs text-ivory-100/55">Owner sign-in isn’t set up on this server yet.</p>
           ) : (
+            <>
+              {data?.demo && <DemoSignIn password={data.demo.password} onSignedIn={() => void load()} />}
+              {data?.ownerConfigured === false ? (
+                !data?.demo && <p className="text-xs text-ivory-100/55">Owner sign-in isn’t set up on this server yet.</p>
+              ) : (
             <form onSubmit={signIn} className="flex flex-wrap items-center gap-2">
               <label htmlFor="owner-pw" className="text-sm text-ivory-100/75">
                 Owner?
@@ -271,6 +330,8 @@ export function HistoryModal({
                 </p>
               )}
             </form>
+              )}
+            </>
           )}
         </div>
       </div>
