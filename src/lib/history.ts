@@ -11,6 +11,8 @@ export interface HistoryEntry {
   counts: { confirmed: number; unclear: number; missing: number };
   editedByOwner: boolean;
   progress?: ProgressInfo;
+  /** Saved while signed in as the demo owner: the demo may change it; the real owner may too. */
+  demo?: boolean;
   session: Session;
 }
 
@@ -97,8 +99,9 @@ export function summarise(entry: HistoryEntry): HistorySummary {
   return summary;
 }
 
-export function buildEntry(id: string, session: Session, now: number, previous?: HistoryEntry): HistoryEntry {
+export function buildEntry(id: string, session: Session, now: number, previous?: HistoryEntry, demo = false): HistoryEntry {
   return {
+    ...((previous?.demo ?? demo) ? { demo: true } : {}),
     id,
     createdAt: previous?.createdAt ?? now,
     updatedAt: now,

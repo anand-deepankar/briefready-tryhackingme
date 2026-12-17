@@ -4,8 +4,8 @@ import { buildEntry } from "@/lib/history";
 import { MAX_REPLY_CHARS } from "@/lib/reply";
 import { SAMPLES } from "@/lib/samples";
 import { newSession } from "@/lib/session";
-import { isOwner } from "@/lib/server/owner";
-import { cacheExample, getCachedExample, getEntry, ID_PATTERN, saveEntry, storageMode } from "@/lib/server/store";
+import { mayEdit, signedInAs } from "@/lib/server/owner";
+import { cacheExample, getCachedExample, getEntry, ID_PATTERN, pruneDemoEntries, saveEntry, storageMode } from "@/lib/server/store";
 import { clientIp, limiter } from "@/lib/server/validate";
 
 export const maxDuration = 60;
@@ -61,7 +61,8 @@ export async function POST(request: Request) {
   }
 
   const replaceId = typeof body.replaceId === "string" ? body.replaceId : null;
-  if (replaceId && (!ID_PATTERN.test(replaceId) || !(await isOwner()))) {
+  const role = await signedInAs();
+  if (replaceId && (!ID_PATTERN.test(replaceId) || !mayEdit(role, await getEntry(replaceId)))) {
     return Response.json({ error: "Only the owner can change a saved request." }, { status: 403 });
   }
 
@@ -89,7 +90,9 @@ export async function POST(request: Request) {
       }
     } else if (body.save === true) {
       const id = randomUUID().replace(/-/g, "").slice(0, 16);
-      await saveEntry(buildEntry(id, session, Date.now()));
+      // Saved by the demo owner: marked as a demo request, which the demo may change later.
+      await saveEntry(buildEntry(id, session, Date.now(), undefined, role === "demo"));
+      if (role === "demo") await pruneDemoEntries();
       entryId = id;
     }
   } catch {
@@ -97,5 +100,8 @@ export async function POST(request: Request) {
     entryId = null;
   }
 
-  return Response.json({ result, entryId, storage: storageMode }, { headers: { "Cache-Control": "no-store" } });
+  return Response.json(
+    { result, entryId, demo: Boolean(entryId && role === "demo"), storage: storageMode },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }

@@ -28,6 +28,8 @@ export interface Thread {
   unreadForOwner: number;
   unreadForClient: number;
   messages: Message[];
+  /** Sent to the demo inbox: the demo owner sees only these; the real owner sees everything. */
+  demo?: boolean;
 }
 
 export type ThreadSummary = Omit<Thread, "tokenHash" | "messages"> & { last: Message | null };
@@ -110,6 +112,7 @@ export async function createThread(input: {
   text: string;
   entryId: string | null;
   entryTitle: string | null;
+  demo?: boolean;
 }): Promise<{ thread: Thread; token: string }> {
   const now = Date.now();
   const token = randomBytes(24).toString("base64url");
@@ -125,6 +128,7 @@ export async function createThread(input: {
     unreadForOwner: 1,
     unreadForClient: 0,
     messages: [{ id: newId(), from: "client", text: input.text, at: now }],
+    ...(input.demo ? { demo: true } : {}),
   };
   await saveThread(thread);
   return { thread, token };

@@ -65,6 +65,14 @@ export async function deleteEntry(id: string): Promise<boolean> {
   return removed > 0;
 }
 
+/** Demo requests are for trying things out: only the newest few are kept. */
+export const MAX_DEMO_ENTRIES = 25;
+
+export async function pruneDemoEntries(): Promise<void> {
+  const demo = (await listEntries()).filter((e) => e.demo).sort((a, b) => b.createdAt - a.createdAt);
+  for (const e of demo.slice(MAX_DEMO_ENTRIES)) await deleteEntry(e.id);
+}
+
 // ---------------------------------------------------------------------------
 // Example cache. The built-in examples are what most visitors (and judges)
 // try first, so a good AI result for each is kept for a day and reused,

@@ -8,7 +8,7 @@ import {
   THREAD_ID,
   tokenMatches,
 } from "@/lib/server/messages";
-import { isOwner } from "@/lib/server/owner";
+import { signedInAs } from "@/lib/server/owner";
 import { getEntry, ID_PATTERN } from "@/lib/server/store";
 import { clientIp, limiter } from "@/lib/server/validate";
 
@@ -38,10 +38,12 @@ export async function GET(request: Request) {
     return Response.json({ thread: clientView(thread) }, { headers: noStore });
   }
 
-  if (!(await isOwner())) {
+  const role = await signedInAs();
+  if (!role) {
     return Response.json({ error: "Only the owner can see the inbox." }, { status: 403 });
   }
-  const threads = await listThreads();
+  // The demo owner sees the demo inbox only, never real clients' messages.
+  const threads = (await listThreads()).filter((t) => role === "owner" || t.demo);
   return Response.json(
     { threads, unread: threads.reduce((n, t) => n + t.unreadForOwner, 0) },
     { headers: noStore },
@@ -87,6 +89,8 @@ export async function POST(request: Request) {
     text,
     entryId: entry ? entry.id : null,
     entryTitle: entry ? entry.title : null,
+    // To the demo inbox: sent in demo mode, or about a request saved in the demo.
+    demo: body.demo === true || Boolean(entry?.demo),
   });
   return Response.json({ thread: clientView(thread), threadId: thread.id, token: newToken }, { headers: noStore });
 }
